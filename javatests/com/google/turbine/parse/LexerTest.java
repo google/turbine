@@ -459,6 +459,12 @@ public class LexerTest {
       """,
       """
       /// markdown
+      ///
+      ///  javadoc
+      class T {}
+      """,
+      """
+      /// markdown
       ///  javadoc
       """,
       """
@@ -549,11 +555,43 @@ public class LexerTest {
       class T {}
       """,
     };
-    for (String input : inputs) {
-      expect
-          .withMessage(input)
-          .that(lex(input))
-          .containsExactlyElementsIn(JavacLexer.javacLex(input));
+    for (String lineEnding : new String[] {"\n", "\r\n", "\r"}) {
+      for (String input : inputs) {
+        String withLineEnding = input.replace("\n", lineEnding);
+        expect
+            .withMessage(SourceCodeEscapers.javaCharEscaper().escape(withLineEnding))
+            .that(lex(withLineEnding))
+            .containsExactlyElementsIn(JavacLexer.javacLex(withLineEnding));
+      }
+    }
+  }
+
+  @Test
+  public void traditionalJavadocLineEndings() {
+    String[] inputs = {
+      """
+      /**
+       * line 1
+       * line 2
+       */
+      class T {}
+      """,
+      """
+      /**
+       * line 1
+       * line 2
+      */
+      class T {}
+      """,
+    };
+    for (String lineEnding : new String[] {"\n", "\r\n", "\r"}) {
+      for (String input : inputs) {
+        String withLineEnding = input.replace("\n", lineEnding);
+        expect
+            .withMessage(SourceCodeEscapers.javaCharEscaper().escape(withLineEnding))
+            .that(lex(withLineEnding))
+            .containsExactlyElementsIn(JavacLexer.javacLex(withLineEnding));
+      }
     }
   }
 

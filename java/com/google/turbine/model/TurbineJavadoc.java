@@ -16,15 +16,18 @@
 
 package com.google.turbine.model;
 
+import static java.util.stream.Collectors.joining;
+
 import com.google.common.base.CharMatcher;
 import com.google.common.base.Splitter;
 import com.google.turbine.diag.SourceFile;
+import java.util.regex.Pattern;
 import javax.lang.model.element.Element;
 
 /**
  * A token representing a javadoc comment.
  *
- * @param startPosition the position after the initial {@code /**} or {@code ///} for the javadoc
+ * @param startPosition the position of the initial {@code /**} or {@code ///} for the javadoc
  * @param endPosition the position of the {@code /} in the trailing {@code *}{@code /} for
  *     traditional javadoc, or the end of the final line of markdown javadoc
  * @param source the source file containing the javadoc comment
@@ -66,7 +69,7 @@ public record TurbineJavadoc(int startPosition, int endPosition, SourceFile sour
         StringBuilder sb = new StringBuilder();
         boolean initial = true;
         String newlineSeparator = "";
-        for (String line : Splitter.on('\n').split(value())) {
+        for (String line : LINE_SPLITTER.split(value())) {
           int start = 0;
           if (initial) {
             initial = false;
@@ -87,16 +90,14 @@ public record TurbineJavadoc(int startPosition, int endPosition, SourceFile sour
         }
         yield sb.toString();
       }
-      case MARKDOWN -> {
-        StringBuilder sb = new StringBuilder();
-        String newlineSeparator = "";
-        for (String line : Splitter.on('\n').trimResults().omitEmptyStrings().split(value())) {
-          sb.append(newlineSeparator);
-          sb.append(line, "///".length(), line.length());
-          newlineSeparator = "\n";
-        }
-        yield sb.toString().stripIndent();
-      }
+      case MARKDOWN ->
+          value()
+              .lines()
+              .map(line -> line.substring(line.indexOf("///") + "///".length()))
+              .collect(joining("\n"))
+              .stripIndent();
     };
   }
+
+  private static final Splitter LINE_SPLITTER = Splitter.on(Pattern.compile("\r\n|[\r\n]"));
 }

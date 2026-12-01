@@ -258,4 +258,62 @@ public class CommentParserTest {
         .startsWith("@Deprecated");
     assertThat(annotated.substring(annotatedPkg.position())).startsWith("package foo.bar;");
   }
+
+  @Test
+  public void markdownJavadocLineEndings() {
+    String template =
+        """
+        package p;
+        /// Line 1
+        ///
+        /// Line 2
+        class Test {
+          /// Method 1
+          ///   Method 2
+          void f() {}
+        }
+        """;
+    for (String lineEnding : new String[] {"\n", "\r\n", "\r"}) {
+      String source = template.replace("\n", lineEnding);
+      Tree.CompUnit unit = Parser.parse(source);
+      TyDecl decl = getOnlyElement(unit.decls());
+      TurbineJavadoc classJavadoc = decl.javadoc();
+      expect
+          .that(classJavadoc.value())
+          .isEqualTo("/// Line 1" + lineEnding + "///" + lineEnding + "/// Line 2");
+      expect
+          .that(source.substring(classJavadoc.startPosition(), classJavadoc.endPosition()))
+          .isEqualTo(classJavadoc.value());
+      expect.that(classJavadoc.docComment()).isEqualTo("Line 1\n\nLine 2");
+
+      MethDecl f = (MethDecl) getOnlyElement(decl.members());
+      TurbineJavadoc methodJavadoc = f.javadoc();
+      expect
+          .that(methodJavadoc.value())
+          .isEqualTo("/// Method 1" + lineEnding + "  ///   Method 2");
+      expect
+          .that(source.substring(methodJavadoc.startPosition(), methodJavadoc.endPosition()))
+          .isEqualTo(methodJavadoc.value());
+      expect.that(methodJavadoc.docComment()).isEqualTo("Method 1\n  Method 2");
+    }
+  }
+
+  @Test
+  public void traditionalJavadocLineEndings() {
+    String template =
+        """
+        package p;
+        /**
+         * Line 1
+         * Line 2
+         */
+        class Test {}
+        """;
+    for (String lineEnding : new String[] {"\n", "\r\n", "\r"}) {
+      String source = template.replace("\n", lineEnding);
+      Tree.CompUnit unit = Parser.parse(source);
+      TyDecl decl = getOnlyElement(unit.decls());
+      expect.that(decl.javadoc().docComment()).isEqualTo(" Line 1\n Line 2\n");
+    }
+  }
 }

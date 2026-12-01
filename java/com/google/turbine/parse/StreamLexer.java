@@ -431,27 +431,9 @@ public class StreamLexer implements Lexer {
   private @Nullable Token markdownJavadoc() {
     int startPosition = position;
     // the first line of a markdown javadoc comment
-    while (true) {
-      position = reader.position();
-      switch (ch) {
-        case '\n', '\r' -> {
-          eat();
-          saveMarkdownJavadoc(startPosition);
-        }
-        case ASCII_SUB -> {
-          if (reader.done()) {
-            saveMarkdownJavadoc(startPosition);
-            return Token.EOF;
-          }
-          eat();
-          continue;
-        }
-        default -> {
-          eat();
-          continue;
-        }
-      }
-      break;
+    Token eof = consumeMarkdownJavadocLine(startPosition);
+    if (eof != null) {
+      return eof;
     }
     // accumulate the rest of the lines of a markdown javadoc comment
     while (true) {
@@ -467,26 +449,9 @@ public class StreamLexer implements Lexer {
                 case '/' -> {
                   eat();
                   // an additional line of markdown javadoc
-                  while (true) {
-                    switch (ch) {
-                      case '\n', '\r' -> {
-                        eat();
-                        saveMarkdownJavadoc(startPosition);
-                      }
-                      case ASCII_SUB -> {
-                        if (reader.done()) {
-                          saveMarkdownJavadoc(startPosition);
-                          return Token.EOF;
-                        }
-                        eat();
-                        continue;
-                      }
-                      default -> {
-                        eat();
-                        continue;
-                      }
-                    }
-                    break;
+                  eof = consumeMarkdownJavadocLine(startPosition);
+                  if (eof != null) {
+                    return eof;
                   }
                 }
                 // a trailing non-markdown line comment
@@ -512,6 +477,35 @@ public class StreamLexer implements Lexer {
         default -> {
           return null;
         }
+      }
+    }
+  }
+
+  private @Nullable Token consumeMarkdownJavadocLine(int startPosition) {
+    while (true) {
+      switch (ch) {
+        case '\r' -> {
+          saveMarkdownJavadoc(startPosition);
+          eat();
+          if (ch == '\n') {
+            eat();
+          }
+          return null;
+        }
+        case '\n' -> {
+          saveMarkdownJavadoc(startPosition);
+          eat();
+          return null;
+        }
+        case ASCII_SUB -> {
+          if (reader.done()) {
+            position = reader.position();
+            saveMarkdownJavadoc(startPosition);
+            return Token.EOF;
+          }
+          eat();
+        }
+        default -> eat();
       }
     }
   }
