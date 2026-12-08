@@ -24,7 +24,7 @@ import com.sun.tools.javac.util.Context;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A javac-based reference lexer. */
+/// A javac-based reference lexer.
 public final class JavacLexer {
 
   static List<String> javacLex(final String input) {

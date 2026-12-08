@@ -21,7 +21,7 @@ import com.google.turbine.binder.lookup.MemberImportIndex;
 import com.google.turbine.diag.SourceFile;
 import com.google.turbine.tree.Tree.ModDecl;
 
-/** Wraps a {@link ModDecl} with lookup scopes for the current compilation unit and package. */
+/// Wraps a [ModDecl] with lookup scopes for the current compilation unit and package.
 public class PackageSourceBoundModule {
 
   private final ModDecl module;

@@ -20,11 +20,9 @@ import com.google.turbine.diag.SourceFile;
 import com.google.turbine.model.TurbineJavadoc;
 import java.util.Iterator;
 
-/**
- * A {@link Lexer} that wraps an iterator over an existing token stream.
- *
- * <p>Used when parsing pre-processed constant expression initializers.
- */
+/// A [Lexer] that wraps an iterator over an existing token stream.
+///
+/// Used when parsing pre-processed constant expression initializers.
 public class IteratorLexer implements Lexer {
 
   private final SourceFile source;

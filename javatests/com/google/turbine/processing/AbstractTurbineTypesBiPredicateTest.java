@@ -19,10 +19,8 @@ package com.google.turbine.processing;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Types;
 
-/**
- * A combo test for {@link TurbineTypes} that compares the behaviour of bipredicates like {@link
- * Types#isSubtype(TypeMirror, TypeMirror)} with javac's implementation.
- */
+/// A combo test for [TurbineTypes] that compares the behaviour of bipredicates like
+/// [Types#isSubtype(TypeMirror, TypeMirror)] with javac's implementation.
 abstract class AbstractTurbineTypesBiPredicateTest
     extends AbstractTurbineTypesBiFunctionTest<Boolean> {
   public AbstractTurbineTypesBiPredicateTest(

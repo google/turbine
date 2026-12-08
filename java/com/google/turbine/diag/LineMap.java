@@ -22,7 +22,7 @@ import static java.util.Objects.requireNonNull;
 import com.google.common.collect.ImmutableRangeMap;
 import com.google.common.collect.Range;
 
-/** Converts source positions to line and column information, for diagnostic formatting. */
+/// Converts source positions to line and column information, for diagnostic formatting.
 public class LineMap {
 
   private final String source;
@@ -66,21 +66,21 @@ public class LineMap {
     return new LineMap(source, builder.build());
   }
 
-  /** The zero-indexed column number of the given source position. */
+  /// The zero-indexed column number of the given source position.
   public int column(int position) {
     checkArgument(0 <= position && position < source.length(), "%s", position);
     // requireNonNull is safe because `lines` covers the whole file length.
     return position - requireNonNull(lines.getEntry(position)).getKey().lowerEndpoint();
   }
 
-  /** The one-indexed line number of the given source position. */
+  /// The one-indexed line number of the given source position.
   public int lineNumber(int position) {
     checkArgument(0 <= position && position < source.length(), "%s", position);
     // requireNonNull is safe because `lines` covers the whole file length.
     return requireNonNull(lines.get(position));
   }
 
-  /** The one-indexed line of the given source position. */
+  /// The one-indexed line of the given source position.
   public String line(int position) {
     checkArgument(0 <= position && position < source.length(), "%s", position);
     // requireNonNull is safe because `lines` covers the whole file length.

@@ -43,13 +43,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Processes compilation units before binding, creating symbols for type declarations and desugaring
- * access modifiers.
- */
+/// Processes compilation units before binding, creating symbols for type declarations and
+/// desugaring access modifiers.
 public final class CompUnitPreprocessor {
 
-  /** A pre-processed compilation unit. */
+  /// A pre-processed compilation unit.
   public static class PreprocessedCompUnit {
     private final ImmutableList<Tree.ImportDecl> imports;
     private final ImmutableList<SourceBoundClass> types;
@@ -177,7 +175,7 @@ public final class CompUnitPreprocessor {
     return result.buildOrThrow();
   }
 
-  /** Desugars access flags for a class. */
+  /// Desugars access flags for a class.
   public static int access(ImmutableSet<TurbineModifier> mods, TyDecl decl) {
     int access = 0;
     for (TurbineModifier m : mods) {
@@ -218,10 +216,8 @@ public final class CompUnitPreprocessor {
     };
   }
 
-  /**
-   * If any enum constants have a class body (which is recorded in the parser by setting ENUM_IMPL),
-   * the class generated for the enum needs to not have ACC_FINAL set.
-   */
+  /// If any enum constants have a class body (which is recorded in the parser by setting
+  /// ENUM_IMPL), the class generated for the enum needs to not have ACC_FINAL set.
   private static boolean isEnumFinal(ImmutableList<Tree> declMembers) {
     for (Tree t : declMembers) {
       if (!(t instanceof Tree.VarDecl var)) {
@@ -235,7 +231,7 @@ public final class CompUnitPreprocessor {
     return true;
   }
 
-  /** Desugars access flags for an inner class. */
+  /// Desugars access flags for an inner class.
   private static int innerClassAccess(int enclosing, TyDecl decl) {
     int access = access(decl.mods(), decl);
 
@@ -261,7 +257,7 @@ public final class CompUnitPreprocessor {
     return access;
   }
 
-  /** package-info.java's are desugared into synthetic class declarations. */
+  /// package-info.java's are desugared into synthetic class declarations.
   private static TyDecl packageInfoTree(PkgDecl pkgDecl) {
     return new TyDecl(
         pkgDecl.position(),

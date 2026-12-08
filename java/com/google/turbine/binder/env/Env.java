@@ -20,21 +20,19 @@ import com.google.turbine.binder.sym.ClassSymbol;
 import com.google.turbine.binder.sym.Symbol;
 import org.jspecify.annotations.Nullable;
 
-/**
- * An environment that maps {@link Symbol}s {@code S} to bound nodes {@code V}.
- *
- * <p>For example, {@code BoundClass} represents superclasses as a {@link ClassSymbol}, which only
- * contains the binary name of the type. To get the {@code BoundClass} for that supertype, an {@code
- * Env<BoundClass>} is used.
- *
- * <p>The indirection through env makes it possible to represent a graph with cycles using immutable
- * nodes, and makes it easy to reason about the information produced and consumed by each pass.
- *
- * <p>TODO(cushon): keep an eye on the cost of indirections, and consider caching lookups in bound
- * nodes if it looks like it would make a difference.
- */
+/// An environment that maps [Symbol]s `S` to bound nodes `V`.
+///
+/// For example, `BoundClass` represents superclasses as a [ClassSymbol], which only contains the
+/// binary name of the type. To get the `BoundClass` for that supertype, an `Env<BoundClass>` is
+/// used.
+///
+/// The indirection through env makes it possible to represent a graph with cycles using immutable
+/// nodes, and makes it easy to reason about the information produced and consumed by each pass.
+///
+/// TODO(cushon): keep an eye on the cost of indirections, and consider caching lookups in bound
+/// nodes if it looks like it would make a difference.
 public interface Env<S extends Symbol, V> {
-  /** Returns the information associated with the given symbol in this environment. */
+  /// Returns the information associated with the given symbol in this environment.
   @Nullable V get(S sym);
 
   default V getNonNull(S sym) {

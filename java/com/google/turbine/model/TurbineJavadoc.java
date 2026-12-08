@@ -24,18 +24,16 @@ import com.google.turbine.diag.SourceFile;
 import java.util.regex.Pattern;
 import javax.lang.model.element.Element;
 
-/**
- * A token representing a javadoc comment.
- *
- * @param startPosition the position of the initial {@code /**} or {@code ///} for the javadoc
- * @param endPosition the position of the {@code /} in the trailing {@code *}{@code /} for
- *     traditional javadoc, or the end of the final line of markdown javadoc
- * @param source the source file containing the javadoc comment
- * @param kind the kind of javadoc comment
- */
+/// A token representing a javadoc comment.
+///
+/// @param startPosition the position of the initial `/**` or `///` for the javadoc
+/// @param endPosition the position of the `/` in the trailing `*`<code>/</code> for traditional
+///   javadoc, or the end of the final line of markdown javadoc
+/// @param source the source file containing the javadoc comment
+/// @param kind the kind of javadoc comment
 public record TurbineJavadoc(int startPosition, int endPosition, SourceFile source, Kind kind) {
 
-  /** The kind of javadoc comment. */
+  /// The kind of javadoc comment.
   public enum Kind {
     MARKDOWN,
     TRADITIONAL
@@ -49,7 +47,7 @@ public record TurbineJavadoc(int startPosition, int endPosition, SourceFile sour
     return new TurbineJavadoc(startPosition, endPosition, source, Kind.TRADITIONAL);
   }
 
-  /** {@return the raw value of the javadoc comment.} */
+  /// {@return the raw value of the javadoc comment.}
   public String value() {
     return switch (kind) {
       case TRADITIONAL ->
@@ -58,11 +56,9 @@ public record TurbineJavadoc(int startPosition, int endPosition, SourceFile sour
     };
   }
 
-  /**
-   * {@return the value of the javadoc comment}
-   *
-   * @see javax.lang.model.util.Elements#getDocComment(Element)
-   */
+  /// {@return the value of the javadoc comment}
+  ///
+  /// @see javax.lang.model.util.Elements#getDocComment(Element)
   public String docComment() {
     return switch (kind) {
       case TRADITIONAL -> {

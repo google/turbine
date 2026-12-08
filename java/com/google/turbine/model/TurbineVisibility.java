@@ -16,7 +16,7 @@
 
 package com.google.turbine.model;
 
-/** The visibility of a declaration. */
+/// The visibility of a declaration.
 public enum TurbineVisibility {
   PUBLIC(3, TurbineFlag.ACC_PUBLIC),
   PROTECTED(2, TurbineFlag.ACC_PROTECTED),
@@ -42,16 +42,14 @@ public enum TurbineVisibility {
   public static final int VISIBILITY_MASK =
       TurbineFlag.ACC_PUBLIC | TurbineFlag.ACC_PRIVATE | TurbineFlag.ACC_PROTECTED;
 
-  /**
-   * Returns the {@link TurbineVisibility} corresponding to the given access bits.
-   *
-   * <p>If the input is ill-formed and corresponds to multiple visibilities, {@code PUBLIC}, {@code
-   * PROTECTED}, {@code PRIVATE}, and {@code PACKAGE}, are returned in that order. This means that
-   * turbine will occasionally produce valid output for invalid input. In general turbine performs
-   * the minimum possible error-checking, and the expectation is that it is run in parallel with
-   * javac or another non-header compiler as part of a build, and it defers well-formedness checking
-   * to the other tool.
-   */
+  /// Returns the [TurbineVisibility] corresponding to the given access bits.
+  ///
+  /// If the input is ill-formed and corresponds to multiple visibilities, `PUBLIC`, `PROTECTED`,
+  /// `PRIVATE`, and `PACKAGE`, are returned in that order. This means that turbine will
+  /// occasionally produce valid output for invalid input. In general turbine performs the minimum
+  /// possible error-checking, and the expectation is that it is run in parallel with javac or
+  /// another non-header compiler as part of a build, and it defers well-formedness checking to the
+  /// other tool.
   public static TurbineVisibility fromAccess(int access) {
     if ((access & TurbineFlag.ACC_PUBLIC) == TurbineFlag.ACC_PUBLIC) {
       return PUBLIC;

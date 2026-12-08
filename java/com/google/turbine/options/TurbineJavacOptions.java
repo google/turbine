@@ -27,11 +27,9 @@ import java.util.Map;
 import java.util.OptionalInt;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A structured representation of the javac options used by Turbine.
- *
- * @param parallelMinThreshold minimum number of files to consider processing parallel
- */
+/// A structured representation of the javac options used by Turbine.
+///
+/// @param parallelMinThreshold minimum number of files to consider processing parallel
 public record TurbineJavacOptions(
     LowerOptions lowerOptions,
     ImmutableMap<String, String> processorOptions,
@@ -52,7 +50,7 @@ public record TurbineJavacOptions(
         .rawJavacOpts(ImmutableList.of());
   }
 
-  /** Builder for {@link TurbineJavacOptions}. */
+  /// Builder for [TurbineJavacOptions].
   @AutoBuilder
   public abstract static class Builder {
     public abstract Builder lowerOptions(LowerOptions lowerOptions);

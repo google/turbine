@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/** A JVMS §4.1 ClassFile. */
+/// A JVMS §4.1 ClassFile.
 public class ClassFile {
 
   public static final int PREVIEW_MINOR_VERSION = 0xffff;
@@ -92,72 +92,72 @@ public class ClassFile {
     this.transitiveJar = transitiveJar;
   }
 
-  /** Class access and property flags. */
+  /// Class access and property flags.
   public int access() {
     return access;
   }
 
-  /** Class file major version. */
+  /// Class file major version.
   public int majorVersion() {
     return majorVersion;
   }
 
-  /** Class file minor version. */
+  /// Class file minor version.
   public int minorVersion() {
     return minorVersion;
   }
 
-  /** The name of the class or interface. */
+  /// The name of the class or interface.
   public String name() {
     return name;
   }
 
-  /** The value of the Signature attribute. */
+  /// The value of the Signature attribute.
   public @Nullable String signature() {
     return signature;
   }
 
-  /** The super class. */
+  /// The super class.
   public @Nullable String superName() {
     return superClass;
   }
 
-  /** The direct superinterfaces. */
+  /// The direct superinterfaces.
   public List<String> interfaces() {
     return interfaces;
   }
 
-  /** The permitted direct subclasses. */
+  /// The permitted direct subclasses.
   public List<String> permits() {
     return permits;
   }
 
-  /** Methods declared by this class or interfaces type. */
+  /// Methods declared by this class or interfaces type.
   public List<MethodInfo> methods() {
     return methods;
   }
 
-  /** Fields declared by this class or interfaces type. */
+  /// Fields declared by this class or interfaces type.
   public List<FieldInfo> fields() {
     return fields;
   }
 
-  /** Declaration annotations of the class. */
+  /// Declaration annotations of the class.
   public List<AnnotationInfo> annotations() {
     return annotations;
   }
 
-  /** Inner class information. */
+  /// Inner class information.
   public List<InnerClass> innerClasses() {
     return innerClasses;
   }
 
-  /** Type annotations. */
+  /// Type annotations.
   public ImmutableList<TypeAnnotationInfo> typeAnnotations() {
     return typeAnnotations;
   }
 
-  /** A module attribute. */
+  /// A module attribute.
   public @Nullable ModuleInfo module() {
     return module;
   }
@@ -174,12 +174,12 @@ public class ClassFile {
     return record;
   }
 
-  /** The original jar of a repackaged transitive class. */
+  /// The original jar of a repackaged transitive class.
   public @Nullable String transitiveJar() {
     return transitiveJar;
   }
 
-  /** The contents of a JVMS §4.5 field_info structure. */
+  /// The contents of a JVMS §4.5 field_info structure.
   public static class FieldInfo {
 
     private final int access;
@@ -207,43 +207,43 @@ public class ClassFile {
       this.typeAnnotations = typeAnnotations;
     }
 
-    /** Field access and property flags. */
+    /// Field access and property flags.
     public int access() {
       return access;
     }
 
-    /** The name of the field. */
+    /// The name of the field.
     public String name() {
       return name;
     }
 
-    /** The descriptor. */
+    /// The descriptor.
     public String descriptor() {
       return descriptor;
     }
 
-    /** The value of Signature attribute. */
+    /// The value of Signature attribute.
     public @Nullable String signature() {
       return signature;
     }
 
-    /** The compile-time constant value. */
+    /// The compile-time constant value.
     public Const.@Nullable Value value() {
       return value;
     }
 
-    /** Declaration annotations of the field. */
+    /// Declaration annotations of the field.
     public List<AnnotationInfo> annotations() {
       return annotations;
     }
 
-    /** Type annotations. */
+    /// Type annotations.
     public ImmutableList<TypeAnnotationInfo> typeAnnotations() {
       return typeAnnotations;
     }
   }
 
-  /** A JVMS §4.7.6 InnerClasses attribute. */
+  /// A JVMS §4.7.6 InnerClasses attribute.
   public static class InnerClass {
 
     private final String innerClass;
@@ -258,28 +258,28 @@ public class ClassFile {
       this.access = access;
     }
 
-    /** The binary name of the inner class. */
+    /// The binary name of the inner class.
     public String innerClass() {
       return innerClass;
     }
 
-    /** The binary name of the enclosing class. */
+    /// The binary name of the enclosing class.
     public String outerClass() {
       return outerClass;
     }
 
-    /** The simple name of the inner class. */
+    /// The simple name of the inner class.
     public String innerName() {
       return innerName;
     }
 
-    /** Access and property flags of the inner class; see JVMS table 4.8. */
+    /// Access and property flags of the inner class; see JVMS table 4.8.
     public int access() {
       return access;
     }
   }
 
-  /** The contents of a JVMS §4.6 method_info structure. */
+  /// The contents of a JVMS §4.6 method_info structure.
   public static class MethodInfo {
 
     private final int access;
@@ -316,57 +316,57 @@ public class ClassFile {
       this.parameters = parameters;
     }
 
-    /** Method access and property flags. */
+    /// Method access and property flags.
     public int access() {
       return access;
     }
 
-    /** The name of the method. */
+    /// The name of the method.
     public String name() {
       return name;
     }
 
-    /** The descriptor. */
+    /// The descriptor.
     public String descriptor() {
       return descriptor;
     }
 
-    /** The value of Signature attribute. */
+    /// The value of Signature attribute.
     public @Nullable String signature() {
       return signature;
     }
 
-    /** The value of Exceptions attribute. */
+    /// The value of Exceptions attribute.
     public List<String> exceptions() {
       return exceptions;
     }
 
-    /** The value of the AnnotationDefault attribute. */
+    /// The value of the AnnotationDefault attribute.
     public AnnotationInfo.@Nullable ElementValue defaultValue() {
       return defaultValue;
     }
 
-    /** Declaration annotations of the method. */
+    /// Declaration annotations of the method.
     public List<AnnotationInfo> annotations() {
       return annotations;
     }
 
-    /** Declaration annotations of the formal parameters. */
+    /// Declaration annotations of the formal parameters.
     public ImmutableList<ImmutableList<AnnotationInfo>> parameterAnnotations() {
       return parameterAnnotations;
     }
 
-    /** Type annotations. */
+    /// Type annotations.
     public ImmutableList<TypeAnnotationInfo> typeAnnotations() {
       return typeAnnotations;
     }
 
-    /** Formal parameters. */
+    /// Formal parameters.
     public ImmutableList<ParameterInfo> parameters() {
       return parameters;
     }
 
-    /** A formal parameter. */
+    /// A formal parameter.
     public static class ParameterInfo {
       private final String name;
       private final int access;
@@ -376,22 +376,22 @@ public class ClassFile {
         this.access = access;
       }
 
-      /** Returns the parameter's name. */
+      /// Returns the parameter's name.
       public String name() {
         return name;
       }
 
-      /** Returns the parameter's modifiers. */
+      /// Returns the parameter's modifiers.
       public int access() {
         return access;
       }
     }
   }
 
-  /** The contents of a JVMS §4.7.16 annotation structure. */
+  /// The contents of a JVMS §4.7.16 annotation structure.
   public static class AnnotationInfo {
 
-    /** Whether the annotation is visible at runtime. */
+    /// Whether the annotation is visible at runtime.
     public enum RuntimeVisibility {
       VISIBLE,
       INVISIBLE
@@ -410,28 +410,28 @@ public class ClassFile {
       this.elementValuePairs = elementValuePairs;
     }
 
-    /** The JVMS §4.3.2 field descriptor for the type of the annotation. */
+    /// The JVMS §4.3.2 field descriptor for the type of the annotation.
     public String typeName() {
       return typeName;
     }
 
-    /** Returns true if the annotation is visible at runtime. */
+    /// Returns true if the annotation is visible at runtime.
     public boolean isRuntimeVisible() {
       return runtimeVisibility == RuntimeVisibility.VISIBLE;
     }
 
-    /** The element-value pairs of the annotation. */
+    /// The element-value pairs of the annotation.
     public Map<String, ElementValue> elementValuePairs() {
       return elementValuePairs;
     }
 
-    /** A value of a JVMS §4.7.16.1 element-value pair. */
+    /// A value of a JVMS §4.7.16.1 element-value pair.
     public interface ElementValue {
 
-      /** The value kind. */
+      /// The value kind.
       ElementValue.Kind kind();
 
-      /** Element value kinds. */
+      /// Element value kinds.
       enum Kind {
         ENUM,
         CONST,
@@ -440,7 +440,7 @@ public class ClassFile {
         ANNOTATION
       }
 
-      /** An enum constant value. */
+      /// An enum constant value.
       class EnumConstValue implements ElementValue {
 
         private final String typeName;
@@ -456,18 +456,18 @@ public class ClassFile {
           return ElementValue.Kind.ENUM;
         }
 
-        /** The type of the enum. */
+        /// The type of the enum.
         public String typeName() {
           return typeName;
         }
 
-        /** The name of the enum constant. */
+        /// The name of the enum constant.
         public String constName() {
           return constName;
         }
       }
 
-      /** A primitive or string constant value. */
+      /// A primitive or string constant value.
       class ConstValue implements ElementValue {
 
         private final Const.Value value;
@@ -482,13 +482,13 @@ public class ClassFile {
           return ElementValue.Kind.CONST;
         }
 
-        /** The constant value. */
+        /// The constant value.
         public Const.Value value() {
           return value;
         }
       }
 
-      /** A constant array value. */
+      /// A constant array value.
       class ArrayValue implements ElementValue {
 
         private final List<ElementValue> elements;
@@ -502,13 +502,13 @@ public class ClassFile {
           return ElementValue.Kind.ARRAY;
         }
 
-        /** The elements of the array. */
+        /// The elements of the array.
         public List<ElementValue> elements() {
           return elements;
         }
       }
 
-      /** A constant class literal value. */
+      /// A constant class literal value.
       class ConstTurbineClassValue implements ElementValue {
 
         private final String className;
@@ -522,13 +522,13 @@ public class ClassFile {
           return ElementValue.Kind.CLASS;
         }
 
-        /** The class name. */
+        /// The class name.
         public String className() {
           return className;
         }
       }
 
-      /** A nested annotation value. */
+      /// A nested annotation value.
       class ConstTurbineAnnotationValue implements ElementValue {
 
         private final AnnotationInfo annotation;
@@ -542,7 +542,7 @@ public class ClassFile {
           return ElementValue.Kind.ANNOTATION;
         }
 
-        /** The annotation. */
+        /// The annotation.
         public AnnotationInfo annotation() {
           return annotation;
         }
@@ -550,7 +550,7 @@ public class ClassFile {
     }
   }
 
-  /** The contents of a JVMS §4.7.20 type annotation structure. */
+  /// The contents of a JVMS §4.7.20 type annotation structure.
   public static class TypeAnnotationInfo {
     private final TargetType targetType;
     private final Target target;
@@ -565,32 +565,28 @@ public class ClassFile {
       this.anno = anno;
     }
 
-    /**
-     * The underlying annotation info (type, visibility, element-value pairs); shared with
-     * declaration annotations.
-     */
+    /// The underlying annotation info (type, visibility, element-value pairs); shared with
+    /// declaration annotations.
     public AnnotationInfo anno() {
       return anno;
     }
 
-    /** A JVMS 4.7.20 target_type kind, denotes the type context where the annotation appears. */
+    /// A JVMS 4.7.20 target_type kind, denotes the type context where the annotation appears.
     public TargetType targetType() {
       return targetType;
     }
 
-    /** A JVMS 4.7.20 target_info structure. */
+    /// A JVMS 4.7.20 target_info structure.
     public Target target() {
       return target;
     }
 
-    /**
-     * A JVMS 4.7.20 type_path structure, denotes which part of the type the annotation applies to.
-     */
+    /// A JVMS 4.7.20 type_path structure, denotes which part of the type the annotation applies to.
     public TypePath path() {
       return path;
     }
 
-    /** A JVMS 4.7.20-A target_type kind. */
+    /// A JVMS 4.7.20-A target_type kind.
     public enum TargetType {
       CLASS_TYPE_PARAMETER(0x00),
       METHOD_TYPE_PARAMETER(0x01),
@@ -613,10 +609,8 @@ public class ClassFile {
         return tag;
       }
 
-      /**
-       * Returns the {@link TargetType} for the given JVMS 4.7.20-A target_type value, and {@code
-       * null} for target_type values that do not correspond to API elements (see JVMS 4.7.20-B).
-       */
+      /// Returns the [TargetType] for the given JVMS 4.7.20-A target_type value, and `null` for
+      /// target_type values that do not correspond to API elements (see JVMS 4.7.20-B).
       static @Nullable TargetType forTag(int targetType) {
         return switch (targetType) {
           case 0x00 -> CLASS_TYPE_PARAMETER;
@@ -634,9 +628,9 @@ public class ClassFile {
       }
     }
 
-    /** A JVMS 4.7.20 target_info. */
+    /// A JVMS 4.7.20 target_info.
     public abstract static class Target {
-      /** Target info kind. */
+      /// Target info kind.
       public enum Kind {
         TYPE_PARAMETER,
         SUPERTYPE,
@@ -646,11 +640,11 @@ public class ClassFile {
         THROWS;
       }
 
-      /** Returns the target info kind. */
+      /// Returns the target info kind.
       public abstract Target.Kind kind();
     }
 
-    /** A JVMS 4.7.20.1 type_parameter_target. */
+    /// A JVMS 4.7.20.1 type_parameter_target.
     @AutoValue
     public abstract static class TypeParameterTarget extends Target {
       public static TypeParameterTarget create(int index) {
@@ -665,7 +659,7 @@ public class ClassFile {
       }
     }
 
-    /** A JVMS 4.7.20.1 supertype_target. */
+    /// A JVMS 4.7.20.1 supertype_target.
     @AutoValue
     public abstract static class SuperTypeTarget extends Target {
       public static SuperTypeTarget create(int index) {
@@ -680,7 +674,7 @@ public class ClassFile {
       public abstract int index();
     }
 
-    /** A JVMS 4.7.20.1 type_parameter_bound_target. */
+    /// A JVMS 4.7.20.1 type_parameter_bound_target.
     @AutoValue
     public abstract static class TypeParameterBoundTarget extends Target {
       public static TypeParameterBoundTarget create(int typeParameterIndex, int boundIndex) {
@@ -698,7 +692,7 @@ public class ClassFile {
       public abstract int boundIndex();
     }
 
-    /** A JVMS 4.7.20.1 empty_target. */
+    /// A JVMS 4.7.20.1 empty_target.
     public static final Target EMPTY_TARGET =
         new Target() {
           @Override
@@ -707,7 +701,7 @@ public class ClassFile {
           }
         };
 
-    /** A JVMS 4.7.20.1 formal_parameter_target. */
+    /// A JVMS 4.7.20.1 formal_parameter_target.
     @AutoValue
     public abstract static class FormalParameterTarget extends Target {
 
@@ -723,7 +717,7 @@ public class ClassFile {
       public abstract int index();
     }
 
-    /** A JVMS 4.7.20.1 throws_target. */
+    /// A JVMS 4.7.20.1 throws_target.
     @AutoValue
     public abstract static class ThrowsTarget extends Target {
 
@@ -739,43 +733,41 @@ public class ClassFile {
       public abstract int index();
     }
 
-    /**
-     * A JVMS 4.7.20.2 type_path.
-     *
-     * <p>Represented as an immutable linked-list of nodes, which is built out by {@code Lower}
-     * while recursively searching for type annotations to process.
-     */
+    /// A JVMS 4.7.20.2 type_path.
+    ///
+    /// Represented as an immutable linked-list of nodes, which is built out by `Lower` while
+    /// recursively searching for type annotations to process.
     @AutoValue
     public abstract static class TypePath {
 
       private static final TypePath ROOT = create(null, null);
 
-      /** The root type_path_kind, used for initialization. */
+      /// The root type_path_kind, used for initialization.
       public static TypePath root() {
         return ROOT;
       }
 
-      /** Adds an array type_path_kind entry. */
+      /// Adds an array type_path_kind entry.
       public TypePath array() {
         return create(TypePath.Kind.ARRAY, this);
       }
 
-      /** Adds a nested type type_path_kind entry. */
+      /// Adds a nested type type_path_kind entry.
       public TypePath nested() {
         return create(TypePath.Kind.NESTED, this);
       }
 
-      /** Adds a wildcard bound type_path_kind entry. */
+      /// Adds a wildcard bound type_path_kind entry.
       public TypePath wild() {
         return create(TypePath.Kind.WILDCARD_BOUND, this);
       }
 
-      /** Adds a type argument type_path_kind entry. */
+      /// Adds a type argument type_path_kind entry.
       public TypePath typeArgument(int idx) {
         return create(idx, TypePath.Kind.TYPE_ARGUMENT, this);
       }
 
-      /** A type_path_kind. */
+      /// A type_path_kind.
       public enum Kind {
         ARRAY(0),
         NESTED(1),
@@ -789,7 +781,7 @@ public class ClassFile {
         }
       }
 
-      /** The type argument index; set only if the kind is {@code TYPE_ARGUMENT}. */
+      /// The type argument index; set only if the kind is `TYPE_ARGUMENT`.
       public abstract int typeArgumentIndex();
 
       public abstract @Nullable Kind kind();
@@ -806,12 +798,12 @@ public class ClassFile {
         return new AutoValue_ClassFile_TypeAnnotationInfo_TypePath(index, kind, parent);
       }
 
-      /** The JVMS 4.7.20.2-A serialized value of the type_path_kind. */
+      /// The JVMS 4.7.20.2-A serialized value of the type_path_kind.
       public byte tag() {
         return (byte) requireNonNull(kind()).tag;
       }
 
-      /** Returns a flattened view of the type path. */
+      /// Returns a flattened view of the type path.
       public ImmutableList<TypePath> flatten() {
         Deque<TypePath> flat = new ArrayDeque<>();
         for (TypePath curr = this; requireNonNull(curr).kind() != null; curr = curr.parent()) {
@@ -822,7 +814,7 @@ public class ClassFile {
     }
   }
 
-  /** A JVMS 4.7.25 module attribute. */
+  /// A JVMS 4.7.25 module attribute.
   public static class ModuleInfo {
 
     private final String name;
@@ -885,7 +877,7 @@ public class ClassFile {
       return provides;
     }
 
-    /** A JVMS 4.7.25 module requires directive. */
+    /// A JVMS 4.7.25 module requires directive.
     public static class RequireInfo {
 
       private final String moduleName;
@@ -911,7 +903,7 @@ public class ClassFile {
       }
     }
 
-    /** A JVMS 4.7.25 module exports directive. */
+    /// A JVMS 4.7.25 module exports directive.
     public static class ExportInfo {
 
       private final String moduleName;
@@ -937,7 +929,7 @@ public class ClassFile {
       }
     }
 
-    /** A JVMS 4.7.25 module opens directive. */
+    /// A JVMS 4.7.25 module opens directive.
     public static class OpenInfo {
 
       private final String moduleName;
@@ -963,7 +955,7 @@ public class ClassFile {
       }
     }
 
-    /** A JVMS 4.7.25 module uses directive. */
+    /// A JVMS 4.7.25 module uses directive.
     public static class UseInfo {
 
       private final String descriptor;
@@ -977,7 +969,7 @@ public class ClassFile {
       }
     }
 
-    /** A JVMS 4.7.25 module provides directive. */
+    /// A JVMS 4.7.25 module provides directive.
     public static class ProvideInfo {
 
       private final String descriptor;
@@ -998,10 +990,10 @@ public class ClassFile {
     }
   }
 
-  /** A JVMS §4.7.30 Record attribute. */
+  /// A JVMS §4.7.30 Record attribute.
   public static class RecordInfo {
 
-    /** A JVMS §4.7.30 Record component attribute. */
+    /// A JVMS §4.7.30 Record component attribute.
     public static class RecordComponentInfo {
 
       private final String name;

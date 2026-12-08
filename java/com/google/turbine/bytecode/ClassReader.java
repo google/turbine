@@ -45,10 +45,10 @@ import java.util.List;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
-/** A JVMS §4 class file reader. */
+/// A JVMS §4 class file reader.
 public class ClassReader {
 
-  /** Reads the given bytes into an {@link ClassFile}. */
+  /// Reads the given bytes into an [ClassFile].
   public static ClassFile read(Supplier<String> path, byte[] bytes) {
     return new ClassReader(path, bytes).read();
   }
@@ -152,7 +152,7 @@ public class ClassReader {
         transitiveJar);
   }
 
-  /** Reads a JVMS 4.7.9 Signature attribute. */
+  /// Reads a JVMS 4.7.9 Signature attribute.
   private String readSignature(ConstantPoolReader constantPool) {
     String signature;
     int unusedLength = reader.u4();
@@ -160,7 +160,7 @@ public class ClassReader {
     return signature;
   }
 
-  /** Reads JVMS 4.7.6 InnerClasses attributes. */
+  /// Reads JVMS 4.7.6 InnerClasses attributes.
   private List<ClassFile.InnerClass> readInnerClasses(ConstantPoolReader constantPool) {
     int unusedLength = reader.u4();
     int numberOfClasses = reader.u2();
@@ -182,10 +182,8 @@ public class ClassReader {
     return innerclasses;
   }
 
-  /**
-   * Processes a JVMS 4.7.16 RuntimeVisibleAnnotations or 4.7.17 RuntimeInvisibleAnnotations
-   * attribute.
-   */
+  /// Processes a JVMS 4.7.16 RuntimeVisibleAnnotations or 4.7.17 RuntimeInvisibleAnnotations
+  /// attribute.
   private void readAnnotations(
       ImmutableList.Builder<ClassFile.AnnotationInfo> annotations,
       ConstantPoolReader constantPool,
@@ -197,7 +195,7 @@ public class ClassReader {
     }
   }
 
-  /** Processes a JVMS 4.7.18 RuntimeVisibleParameterAnnotations attribute */
+  /// Processes a JVMS 4.7.18 RuntimeVisibleParameterAnnotations attribute
   public void readParameterAnnotations(
       List<ImmutableList.Builder<AnnotationInfo>> annotations,
       ConstantPoolReader constantPool,
@@ -215,7 +213,7 @@ public class ClassReader {
     }
   }
 
-  /** Processes a JVMS 4.7.24 MethodParameters attribute. */
+  /// Processes a JVMS 4.7.24 MethodParameters attribute.
   private void readMethodParameters(
       ImmutableList.Builder<ParameterInfo> parameters, ConstantPoolReader constantPool) {
     int unusedLength = reader.u4();
@@ -233,7 +231,7 @@ public class ClassReader {
     }
   }
 
-  /** Processes a JVMS 4.7.25 Module attribute. */
+  /// Processes a JVMS 4.7.25 Module attribute.
   private ModuleInfo readModule(ConstantPoolReader constantPool) {
     int unusedLength = reader.u4();
     String name = constantPool.moduleInfo(reader.u2());
@@ -311,7 +309,7 @@ public class ClassReader {
         provides.build());
   }
 
-  /** Reads a JVMS 4.7.16 annotation structure. */
+  /// Reads a JVMS 4.7.16 annotation structure.
   private ClassFile.AnnotationInfo readAnnotation(
       ConstantPoolReader constantPool, RuntimeVisibility runtimeVisibility) {
     int typeIndex = reader.u2();
@@ -341,11 +339,9 @@ public class ClassReader {
     }
   }
 
-  /**
-   * Reads a JVMS 4.7.20 type_annotation struct. If the type_annotation does not correspond to an
-   * API element (it has a target_type that is not listed in JVMS 4.7.20-A), this method skips over
-   * the variable length annotation data and then returns {@code null}.
-   */
+  /// Reads a JVMS 4.7.20 type_annotation struct. If the type_annotation does not correspond to an
+  /// API element (it has a target_type that is not listed in JVMS 4.7.20-A), this method skips over
+  /// the variable length annotation data and then returns `null`.
   private @Nullable TypeAnnotationInfo readTypeAnnotation(
       ConstantPoolReader constantPool, RuntimeVisibility runtimeVisibility) {
     int targetTypeId = reader.u1();
@@ -472,7 +468,7 @@ public class ClassReader {
     return constantPool.constant(constValueIndex);
   }
 
-  /** Reads JVMS 4.6 method_infos. */
+  /// Reads JVMS 4.6 method_infos.
   private List<ClassFile.MethodInfo> readMethods(ConstantPoolReader constantPool) {
     int methodsCount = reader.u2();
     List<ClassFile.MethodInfo> methods = new ArrayList<>();
@@ -543,7 +539,7 @@ public class ClassReader {
     return methods;
   }
 
-  /** Reads an Exceptions attribute. */
+  /// Reads an Exceptions attribute.
   private ImmutableList<String> readExceptions(ConstantPoolReader constantPool) {
     ImmutableList.Builder<String> exceptions = ImmutableList.builder();
     int unusedLength = reader.u4();
@@ -554,7 +550,7 @@ public class ClassReader {
     return exceptions.build();
   }
 
-  /** Reads JVMS 4.5 field_infos. */
+  /// Reads JVMS 4.5 field_infos.
   private List<ClassFile.FieldInfo> readFields(ConstantPoolReader constantPool) {
     int fieldsCount = reader.u2();
     List<ClassFile.FieldInfo> fields = new ArrayList<>();

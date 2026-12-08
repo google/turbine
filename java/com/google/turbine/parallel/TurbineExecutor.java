@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
-/** Wrapper executor used by Turbine to manage parallel execution and chunking. */
+/// Wrapper executor used by Turbine to manage parallel execution and chunking.
 public final class TurbineExecutor implements AutoCloseable {
 
   private final ListeningExecutorService delegate;
@@ -60,10 +60,8 @@ public final class TurbineExecutor implements AutoCloseable {
     }
   }
 
-  /**
-   * Transforms chunks of the inputs in parallel, returning a collected ImmutableList of the results
-   * in the original chunk order.
-   */
+  /// Transforms chunks of the inputs in parallel, returning a collected ImmutableList of the
+  /// results in the original chunk order.
   public <I, O> ImmutableList<O> mapChunks(
       ImmutableList<I> inputs, Function<ImmutableList<I>, O> chunkMapper) {
     if (inputs.isEmpty()) {
@@ -85,9 +83,7 @@ public final class TurbineExecutor implements AutoCloseable {
     return results.build();
   }
 
-  /**
-   * Transforms the inputs in parallel, returning a collected ImmutableList in the original order.
-   */
+  /// Transforms the inputs in parallel, returning a collected ImmutableList in the original order.
   public <I, O> ImmutableList<O> map(ImmutableList<I> inputs, Function<I, O> mapper) {
     ImmutableList<ImmutableList<I>> chunks = partition(inputs, parallelism);
     if (chunks.size() <= 1) {
@@ -117,19 +113,17 @@ public final class TurbineExecutor implements AutoCloseable {
     return builder.build();
   }
 
-  /** Transforms the input keys in parallel, returning a collected ImmutableMap. */
+  /// Transforms the input keys in parallel, returning a collected ImmutableMap.
   public <K, V> ImmutableMap<K, V> toMap(ImmutableList<K> inputs, Function<K, V> valueFunction) {
     return zip(inputs, map(inputs, valueFunction));
   }
 
-  /**
-   * Transforms the inputs in parallel like {@link #map}, and passes each task a {@link TurbineLog}
-   * to report diagnostics to.
-   *
-   * <p>Each chunk of inputs is given its own log, and the diagnostics from all chunks are added to
-   * {@code log} in input order after the chunks complete, so the order of diagnostics is the same
-   * as if the inputs had been processed sequentially, and doesn't depend on thread scheduling.
-   */
+  /// Transforms the inputs in parallel like [#map], and passes each task a [TurbineLog] to report
+  /// diagnostics to.
+  ///
+  /// Each chunk of inputs is given its own log, and the diagnostics from all chunks are added to
+  /// `log` in input order after the chunks complete, so the order of diagnostics is the same as if
+  /// the inputs had been processed sequentially, and doesn't depend on thread scheduling.
   public <I, O> ImmutableList<O> mapWithLog(
       TurbineLog log, ImmutableList<I> inputs, BiFunction<I, TurbineLog, O> mapper) {
     ImmutableList<ImmutableList<I>> chunks = partition(inputs, parallelism);
@@ -165,10 +159,7 @@ public final class TurbineExecutor implements AutoCloseable {
 
   private record ChunkResult<O>(List<O> results, TurbineLog log) {}
 
-  /**
-   * Transforms the input keys in parallel like {@link #mapWithLog}, returning a collected
-   * ImmutableMap.
-   */
+  /// Transforms the input keys in parallel like [#mapWithLog], returning a collected ImmutableMap.
   public <K, V> ImmutableMap<K, V> toMapWithLog(
       TurbineLog log, ImmutableList<K> inputs, BiFunction<K, TurbineLog, V> valueFunction) {
     return zip(inputs, mapWithLog(log, inputs, valueFunction));

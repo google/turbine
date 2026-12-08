@@ -19,29 +19,25 @@ package com.google.turbine.binder.sym;
 import com.google.errorprone.annotations.Immutable;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A method symbol.
- *
- * <p>Methods aren't uniquely identified by their name and owner, so method symbols also have an
- * identity within their owner, which depends on where the method was read from:
- *
- * <ul>
- *   <li>Methods declared in source are identified by their index in the enclosing declaration
- *       ({@link Source}).
- *   <li>Methods read from class files are identified by their JVM descriptor ({@link ClassFile}).
- * </ul>
- *
- * <p>Symbols of the two kinds are never equal. That matters if an annotation processor generates a
- * source file for a type that is also on the classpath: methods of the classpath type that a
- * processor obtained in an earlier round must not be confused with unrelated methods of the
- * generated source that happen to have the same index.
- */
+/// A method symbol.
+///
+/// Methods aren't uniquely identified by their name and owner, so method symbols also have an
+/// identity within their owner, which depends on where the method was read from:
+///
+/// - Methods declared in source are identified by their index in the enclosing declaration
+///   ([Source]).
+/// - Methods read from class files are identified by their JVM descriptor ([ClassFile]).
+///
+/// Symbols of the two kinds are never equal. That matters if an annotation processor generates a
+/// source file for a type that is also on the classpath: methods of the classpath type that a
+/// processor obtained in an earlier round must not be confused with unrelated methods of the
+/// generated source that happen to have the same index.
 @Immutable
 public sealed interface MethodSymbol extends Symbol {
-  /** The enclosing class. */
+  /// The enclosing class.
   ClassSymbol owner();
 
-  /** The method name. */
+  /// The method name.
   String name();
 
   @Override
@@ -49,9 +45,8 @@ public sealed interface MethodSymbol extends Symbol {
     return Kind.METHOD;
   }
 
-  /**
-   * A symbol for a method declared in source, identified by its index in its enclosing declaration.
-   */
+  /// A symbol for a method declared in source, identified by its index in its enclosing
+  /// declaration.
   @Immutable
   record Source(ClassSymbol owner, String name, int idx) implements MethodSymbol {
     @Override
@@ -76,7 +71,7 @@ public sealed interface MethodSymbol extends Symbol {
     }
   }
 
-  /** A symbol for a method read from a class file, identified by its JVM descriptor. */
+  /// A symbol for a method read from a class file, identified by its JVM descriptor.
   @Immutable
   record ClassFile(ClassSymbol owner, String name, String descriptor) implements MethodSymbol {
     @Override

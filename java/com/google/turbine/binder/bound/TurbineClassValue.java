@@ -21,7 +21,7 @@ import com.google.turbine.type.Type;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/** A class literal constant. */
+/// A class literal constant.
 public class TurbineClassValue extends Const {
 
   private final Type type;
@@ -40,7 +40,7 @@ public class TurbineClassValue extends Const {
     return Kind.CLASS_LITERAL;
   }
 
-  /** The class name. */
+  /// The class name.
   public Type type() {
     return type;
   }

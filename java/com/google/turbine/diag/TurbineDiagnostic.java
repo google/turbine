@@ -29,7 +29,7 @@ import java.util.Optional;
 import javax.tools.Diagnostic;
 import org.jspecify.annotations.Nullable;
 
-/** A compilation error. */
+/// A compilation error.
 public class TurbineDiagnostic {
 
   private final Diagnostic.Kind severity;
@@ -51,15 +51,13 @@ public class TurbineDiagnostic {
     this.position = position;
   }
 
-  /** The diagnostic kind. */
+  /// The diagnostic kind.
   public ErrorKind kind() {
     return kind;
   }
 
-  /**
-   * The diagnostic severity (error, warning, ...). Turbine only produces errors, non-error
-   * diagnostics are only ever created by annotation processors.
-   */
+  /// The diagnostic severity (error, warning, ...). Turbine only produces errors, non-error
+  /// diagnostics are only ever created by annotation processors.
   public Diagnostic.Kind severity() {
     return severity;
   }
@@ -74,7 +72,7 @@ public class TurbineDiagnostic {
     }
   }
 
-  /** The diagnostic message. */
+  /// The diagnostic message.
   public String diagnostic() {
     StringBuilder sb = new StringBuilder(path().orElse("<>"));
     if (line() != -1) {
@@ -100,7 +98,7 @@ public class TurbineDiagnostic {
     return sb.toString();
   }
 
-  /** The diagnostic arguments. */
+  /// The diagnostic arguments.
   public ImmutableList<Object> args() {
     return args;
   }
@@ -131,24 +129,20 @@ public class TurbineDiagnostic {
     return create(severity, kind, ImmutableList.of(), null, -1);
   }
 
-  /**
-   * Formats a diagnostic.
-   *
-   * @param source the current source file
-   * @param kind the error kind
-   * @param args format args
-   */
+  /// Formats a diagnostic.
+  ///
+  /// @param source the current source file
+  /// @param kind the error kind
+  /// @param args format args
   public static TurbineDiagnostic format(SourceFile source, ErrorKind kind, Object... args) {
     return create(Diagnostic.Kind.ERROR, kind, ImmutableList.copyOf(args), source, -1);
   }
 
-  /**
-   * Formats a diagnostic.
-   *
-   * @param position the diagnostic position
-   * @param kind the error kind
-   * @param args format args
-   */
+  /// Formats a diagnostic.
+  ///
+  /// @param position the diagnostic position
+  /// @param kind the error kind
+  /// @param args format args
   public static TurbineDiagnostic format(
       Diagnostic.Kind severity, SourceFile source, int position, ErrorKind kind, Object... args) {
     return create(severity, kind, ImmutableList.copyOf(args), source, position);

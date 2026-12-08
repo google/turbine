@@ -20,13 +20,11 @@ import com.google.common.collect.Iterables;
 import com.google.turbine.binder.sym.ClassSymbol;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A scope that corresponds to a particular package, which supports iteration over its enclosed
- * classes.
- */
+/// A scope that corresponds to a particular package, which supports iteration over its enclosed
+/// classes.
 public interface PackageScope extends Scope {
 
-  /** Returns the top-level classes enclosed by this package. */
+  /// Returns the top-level classes enclosed by this package.
   Iterable<ClassSymbol> classes();
 
   default PackageScope append(PackageScope next) {

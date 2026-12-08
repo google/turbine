@@ -42,10 +42,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
-/**
- * Reads all field, class, and method signatures in the bootclasspath, and round-trips them through
- * {@link SigWriter} and {@link SigParser}.
- */
+/// Reads all field, class, and method signatures in the bootclasspath, and round-trips them through
+/// [SigWriter] and [SigParser].
 @RunWith(JUnit4.class)
 public class SigIntegrationTest {
 

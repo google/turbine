@@ -86,28 +86,24 @@ import java.util.Set;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
-/** Lowering from bound classes to bytecode. */
+/// Lowering from bound classes to bytecode.
 public class Lower {
 
-  /** The lowered compilation output. */
+  /// The lowered compilation output.
   @AutoValue
   public abstract static class Lowered {
-    /** Returns the bytecode for classes in the compilation. */
+    /// Returns the bytecode for classes in the compilation.
     public abstract ImmutableMap<String, byte[]> bytes();
 
-    /**
-     * Returns the trimmed bytecode for classes in the compilation, for the header compilation
-     * output. This is empty unless {@code trimOutput} was set, and never contains module-infos.
-     */
+    /// Returns the trimmed bytecode for classes in the compilation, for the header compilation
+    /// output. This is empty unless `trimOutput` was set, and never contains module-infos.
     public abstract ImmutableMap<String, byte[]> trimmedBytes();
 
-    /** Returns the set of all referenced symbols in the compilation. */
+    /// Returns the set of all referenced symbols in the compilation.
     public abstract ImmutableSet<ClassSymbol> symbols();
 
-    /**
-     * Returns the classes in the compilation that were lowered to bytecode. This excludes private
-     * member classes that were removed because they are not referenced by any non-private API.
-     */
+    /// Returns the classes in the compilation that were lowered to bytecode. This excludes private
+    /// member classes that were removed because they are not referenced by any non-private API.
     public abstract ImmutableSet<ClassSymbol> classes();
 
     public static Lowered create(
@@ -127,7 +123,7 @@ public class Lower {
       byte @Nullable [] trimmedBytes,
       ImmutableSet<ClassSymbol> symbols) {}
 
-  /** Lowers all given classes to bytecode. */
+  /// Lowers all given classes to bytecode.
   public static Lowered lowerAll(
       TurbineExecutor executor,
       LowerOptions options,
@@ -194,7 +190,7 @@ public class Lower {
         result.buildOrThrow(), trimmed.buildOrThrow(), symbols.build(), pruned.keySet());
   }
 
-  /** Lowers a class to bytecode. */
+  /// Lowers a class to bytecode.
   private static TaskResult lower(
       String name,
       SourceTypeBoundClass info,
@@ -513,7 +509,7 @@ public class Lower {
         f.access(), name, desc, signature, f.value(), annotations, typeAnnotations.build());
   }
 
-  /** Creates inner class attributes for all referenced inner classes. */
+  /// Creates inner class attributes for all referenced inner classes.
   private ImmutableList<ClassFile.InnerClass> collectInnerClasses(
       SourceFile source, ClassSymbol origin, SourceTypeBoundClass info) {
     Set<ClassSymbol> all = new LinkedHashSet<>();
@@ -531,13 +527,11 @@ public class Lower {
     return inners.build();
   }
 
-  /**
-   * Record all enclosing declarations of a symbol, to make sure the necessary InnerClass attributes
-   * are added.
-   *
-   * <p>javac expects InnerClass attributes for enclosing classes to appear before their member
-   * classes' entries.
-   */
+  /// Record all enclosing declarations of a symbol, to make sure the necessary InnerClass
+  /// attributes are added.
+  ///
+  /// javac expects InnerClass attributes for enclosing classes to appear before their member
+  /// classes' entries.
   private void addEnclosing(
       SourceFile source,
       Env<ClassSymbol, TypeBoundClass> env,
@@ -598,10 +592,8 @@ public class Lower {
     }
   }
 
-  /**
-   * Creates an inner class attribute, given an inner class that was referenced somewhere in the
-   * class.
-   */
+  /// Creates an inner class attribute, given an inner class that was referenced somewhere in the
+  /// class.
   private ClassFile.InnerClass innerClass(
       Env<ClassSymbol, TypeBoundClass> env, ClassSymbol innerSym) {
     TypeBoundClass inner = env.getNonNull(innerSym);
@@ -616,7 +608,7 @@ public class Lower {
     return new ClassFile.InnerClass(innerSym.binaryName(), owner.binaryName(), innerName, access);
   }
 
-  /** Updates visibility, and unsets access bits that can only be set in InnerClass. */
+  /// Updates visibility, and unsets access bits that can only be set in InnerClass.
   private int classAccess(SourceTypeBoundClass info) {
     int access = info.access();
     access &= ~(TurbineFlag.ACC_STATIC | TurbineFlag.ACC_PRIVATE | TurbineFlag.ACC_STRICT);
@@ -627,19 +619,15 @@ public class Lower {
     return access;
   }
 
-  /**
-   * Looks up {@link TyVarInfo}s.
-   *
-   * <p>We could generalize {@link com.google.turbine.binder.lookup.Scope} instead, but this isn't
-   * needed anywhere else.
-   */
+  /// Looks up [TyVarInfo]s.
+  ///
+  /// We could generalize [com.google.turbine.binder.lookup.Scope] instead, but this isn't needed
+  /// anywhere else.
   class TyVarEnv implements Function<TyVarSymbol, TyVarInfo> {
 
     private final Map<TyVarSymbol, TyVarInfo> tyParams;
 
-    /**
-     * @param tyParams the initial lookup scope, e.g. a method's formal type parameters.
-     */
+    /// @param tyParams the initial lookup scope, e.g. a method's formal type parameters.
     public TyVarEnv(Map<TyVarSymbol, TyVarInfo> tyParams) {
       this.tyParams = tyParams;
     }
@@ -688,10 +676,8 @@ public class Lower {
         sig.objectType(annotation.sym()), visibility, annotationValues(annotation.values()));
   }
 
-  /**
-   * Returns true if the annotation is visible at runtime, false if it is not visible at runtime,
-   * and {@code null} if it should not be retained in bytecode.
-   */
+  /// Returns true if the annotation is visible at runtime, false if it is not visible at runtime,
+  /// and `null` if it should not be retained in bytecode.
   private @Nullable RuntimeVisibility getVisibility(ClassSymbol sym) {
     RetentionPolicy retention =
         requireNonNull(env.getNonNull(sym).annotationMetadata()).retention();
@@ -746,7 +732,7 @@ public class Lower {
     };
   }
 
-  /** Lower type annotations in a class declaration's signature. */
+  /// Lower type annotations in a class declaration's signature.
   private ImmutableList<TypeAnnotationInfo> classTypeAnnotations(SourceTypeBoundClass info) {
     ImmutableList.Builder<TypeAnnotationInfo> result = ImmutableList.builder();
     {
@@ -771,7 +757,7 @@ public class Lower {
     return result.build();
   }
 
-  /** Lower type annotations in a method declaration's signature. */
+  /// Lower type annotations in a method declaration's signature.
   private ImmutableList<TypeAnnotationInfo> methodTypeAnnotations(MethodInfo m) {
     ImmutableList.Builder<TypeAnnotationInfo> result = ImmutableList.builder();
 
@@ -816,10 +802,8 @@ public class Lower {
     return result.build();
   }
 
-  /**
-   * Lower type annotations on class or method type parameters, either on the parameters themselves
-   * or on bounds.
-   */
+  /// Lower type annotations on class or method type parameters, either on the parameters themselves
+  /// or on bounds.
   private void typeParameterAnnotations(
       ImmutableList.Builder<TypeAnnotationInfo> result,
       Iterable<TyVarInfo> typeParameters,
@@ -881,12 +865,10 @@ public class Lower {
       this.target = target;
     }
 
-    /**
-     * Lower all type annotations present in a type.
-     *
-     * <p>Recursively descends into nested types, and accumulates a type path structure to locate
-     * the annotation in the signature.
-     */
+    /// Lower all type annotations present in a type.
+    ///
+    /// Recursively descends into nested types, and accumulates a type path structure to locate the
+    /// annotation in the signature.
     private void lowerTypeAnnotations(Type type, TypePath path) {
       switch (type.tyKind()) {
         case TY_VAR -> lowerTypeAnnotations(((TyVar) type).annos(), path);
@@ -899,7 +881,7 @@ public class Lower {
       }
     }
 
-    /** Lower a list of type annotations. */
+    /// Lower a list of type annotations.
     private void lowerTypeAnnotations(ImmutableList<AnnoInfo> annos, TypePath path) {
       for (AnnoInfo anno : groupRepeated(env, log, annos)) {
         AnnotationInfo info = lowerAnnotation(anno);

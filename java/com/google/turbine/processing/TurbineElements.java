@@ -57,7 +57,7 @@ import javax.lang.model.element.TypeElement;
 import javax.lang.model.util.Elements;
 import org.jspecify.annotations.Nullable;
 
-/** An implementation of {@link Elements} backed by turbine's {@link Element}. */
+/// An implementation of [Elements] backed by turbine's [Element].
 @SuppressWarnings("nullness") // TODO(cushon): Address nullness diagnostics.
 public class TurbineElements implements Elements {
 
@@ -170,11 +170,9 @@ public class TurbineElements implements Elements {
     };
   }
 
-  /**
-   * {@inheritDoc}
-   *
-   * @throws IllegalArgumentException for module elements
-   */
+  /// {@inheritDoc}
+  ///
+  /// @throws IllegalArgumentException for module elements
   @Override
   public PackageElement getPackageOf(Element element) {
     Symbol sym = asSymbol(element);
@@ -226,10 +224,8 @@ public class TurbineElements implements Elements {
     return ImmutableList.copyOf(results);
   }
 
-  /**
-   * Returns whether to add the method to {@code results} (and {@code methods}) <b>and</b> directly
-   * removes any methods that it overrides from {@code results} and {@code methods}.
-   */
+  /// Returns whether to add the method to `results` (and `methods`) **and** directly removes any
+  /// methods that it overrides from `results` and `methods`.
   private boolean shouldAdd(
       ClassSymbol s,
       PackageSymbol from,

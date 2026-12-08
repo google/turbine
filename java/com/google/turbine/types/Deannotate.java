@@ -19,7 +19,7 @@ package com.google.turbine.types;
 import com.google.common.collect.ImmutableList;
 import com.google.turbine.type.Type;
 
-/** Removes type annotation metadata. */
+/// Removes type annotation metadata.
 public class Deannotate {
   public static Type deannotate(Type ty) {
     return switch (ty.tyKind()) {

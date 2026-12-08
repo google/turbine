@@ -50,9 +50,9 @@ import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
 
-/** Support for Bazel jdeps dependency output. */
+/// Support for Bazel jdeps dependency output.
 public final class Dependencies {
-  /** Creates a jdeps proto for the current compilation. */
+  /// Creates a jdeps proto for the current compilation.
   public static DepsProto.Dependencies collectDeps(
       Optional<String> targetLabel,
       ClassPath bootclasspath,
@@ -180,12 +180,10 @@ public final class Dependencies {
     }
   }
 
-  /**
-   * Filters a transitive classpath to contain only the entries for direct dependencies, and the
-   * types needed to compile those direct deps as reported by jdeps.
-   *
-   * <p>If no direct dependency information is available the full transitive classpath is returned.
-   */
+  /// Filters a transitive classpath to contain only the entries for direct dependencies, and the
+  /// types needed to compile those direct deps as reported by jdeps.
+  ///
+  /// If no direct dependency information is available the full transitive classpath is returned.
   public static Collection<String> reduceClasspath(
       ImmutableList<String> transitiveClasspath,
       ImmutableSet<String> directJars,

@@ -22,10 +22,8 @@ import javax.lang.model.element.Element;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.util.Types;
 
-/**
- * A combo test for {@link TurbineTypes} that compares the behaviour of bifunctions like {@link
- * Types#asMemberOf(DeclaredType, Element)} with javac's implementation.
- */
+/// A combo test for [TurbineTypes] that compares the behaviour of bifunctions like
+/// [Types#asMemberOf(DeclaredType, Element)] with javac's implementation.
 abstract class AbstractTurbineTypesBiFunctionTest<T> extends AbstractTurbineTypesTest {
 
   final String testDescription;

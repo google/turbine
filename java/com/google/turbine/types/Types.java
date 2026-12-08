@@ -52,19 +52,15 @@ import java.util.Iterator;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Type operations on Turbine {@link Type}: subtyping, assignability, type equivalence, boxing, and
- * member type specialization.
- */
+/// Type operations on Turbine [Type]: subtyping, assignability, type equivalence, boxing, and
+/// member type specialization.
 public final class Types {
 
   private final ClassHierarchy cha;
   private final Env<ClassSymbol, ? extends TypeBoundClass> classes;
 
-  /**
-   * The classpath, used to look up members of classpath types that have been shadowed by generated
-   * sources, see {@link #getMethodInfo}.
-   */
+  /// The classpath, used to look up members of classpath types that have been shadowed by generated
+  /// sources, see [#getMethodInfo].
   private final Env<ClassSymbol, ? extends TypeBoundClass> classPath;
 
   public Types(
@@ -76,7 +72,7 @@ public final class Types {
     this.classPath = requireNonNull(classPath);
   }
 
-  /** Returns true if type {@code a} is structurally equivalent to type {@code b}. */
+  /// Returns true if type `a` is structurally equivalent to type `b`.
   public boolean isSameType(Type a, Type b) {
     if (b.tyKind() == TyKind.ERROR_TY) {
       return true;
@@ -101,12 +97,10 @@ public final class Types {
     };
   }
 
-  /**
-   * Returns true if the given method types are equivalent.
-   *
-   * <p>Receiver parameters are ignored, regardless of whether they were explicitly specified in
-   * source. Thrown exception types are also ignored.
-   */
+  /// Returns true if the given method types are equivalent.
+  ///
+  /// Receiver parameters are ignored, regardless of whether they were explicitly specified in
+  /// source. Thrown exception types are also ignored.
   private boolean isSameMethodType(MethodTy a, MethodTy b) {
     ImmutableMap<TyVarSymbol, Type> mapping = getMapping(a, b);
     if (mapping == null) {
@@ -166,11 +160,9 @@ public final class Types {
     return bounds.isEmpty() ? ImmutableList.of(ClassTy.OBJECT) : bounds;
   }
 
-  /**
-   * Returns the components of an intersection type: the explicit bounds, preceded by Object if they
-   * are all interfaces. This matches javac's {@code IntersectionClassType#getComponents}, which
-   * javac uses e.g. to print intersection types.
-   */
+  /// Returns the components of an intersection type: the explicit bounds, preceded by Object if
+  /// they are all interfaces. This matches javac's `IntersectionClassType#getComponents`, which
+  /// javac uses e.g. to print intersection types.
   public ImmutableList<Type> getComponents(IntersectionTy type) {
     ImmutableList<Type> bounds = getBounds(type);
     if (isInterface(bounds.getFirst())) {
@@ -257,7 +249,7 @@ public final class Types {
     return true;
   }
 
-  /** Returns true if any {@link SimpleClassTy} in the given iterator has type arguments. */
+  /// Returns true if any [SimpleClassTy] in the given iterator has type arguments.
   private static boolean hasTyArgs(Iterator<SimpleClassTy> it) {
     while (it.hasNext()) {
       if (!it.next().targs().isEmpty()) {
@@ -271,18 +263,15 @@ public final class Types {
     return a.sym().equals(b.sym()) && isSameTypes(a.targs(), b.targs());
   }
 
-  /** Returns true if type {@code a} is a subtype of type {@code b}. See JLS 4.1.0, 'subtyping'. */
+  /// Returns true if type `a` is a subtype of type `b`. See JLS 4.1.0, 'subtyping'.
   public boolean isSubtype(Type a, Type b) {
     return isSubtype(a, b, /* strict= */ true);
   }
 
-  /**
-   * Returns true if type {@code a} is a subtype of type {@code b}. See JLS 4.1.0, 'subtyping'.
-   *
-   * @param strict true if raw types should not be considered subtypes of parameterized types. See
-   *     also {@link #isAssignable}, which sets {@code strict} to {@code false} to handle unchecked
-   *     conversions.
-   */
+  /// Returns true if type `a` is a subtype of type `b`. See JLS 4.1.0, 'subtyping'.
+  ///
+  /// @param strict true if raw types should not be considered subtypes of parameterized types. See
+  ///   also [#isAssignable], which sets `strict` to `false` to handle unchecked conversions.
   private boolean isSubtype(Type a, Type b, boolean strict) {
     if (a.tyKind() == TyKind.ERROR_TY || b.tyKind() == TyKind.ERROR_TY) {
       return true;
@@ -434,14 +423,11 @@ public final class Types {
     return !hasTyArgs(ax) && !hasTyArgs(bx);
   }
 
-  /**
-   * Given two parameterizations of the same {@link SimpleClassTy}, {@code a} and {@code b}, returns
-   * true if the type arguments of {@code a} are pairwise contained by the type arguments of {@code
-   * b}.
-   *
-   * @see #contains
-   * @see "JLS 4.5.1"
-   */
+  /// Given two parameterizations of the same [SimpleClassTy], `a` and `b`, returns true if the type
+  /// arguments of `a` are pairwise contained by the type arguments of `b`.
+  ///
+  /// @see #contains
+  /// @see "JLS 4.5.1"
   private boolean tyArgsContains(SimpleClassTy a, SimpleClassTy b, boolean strict) {
     verify(a.sym().equals(b.sym()));
     Iterator<Type> ax = a.targs().iterator();
@@ -459,13 +445,10 @@ public final class Types {
     return true;
   }
 
-  /**
-   * Substitutes type variables in {@code type} according to {@code mapping}.
-   *
-   * <p>When {@code mapping} is empty (e.g. for non-generic classes or methods), returns {@code
-   * type} directly to avoid rebuilding the type tree and to preserve reference identity for type
-   * caches.
-   */
+  /// Substitutes type variables in `type` according to `mapping`.
+  ///
+  /// When `mapping` is empty (e.g. for non-generic classes or methods), returns `type` directly to
+  /// avoid rebuilding the type tree and to preserve reference identity for type caches.
   public Type subst(Type type, Map<TyVarSymbol, Type> mapping) {
     if (mapping.isEmpty()) {
       return type;
@@ -504,11 +487,9 @@ public final class Types {
         substAll(method.thrown(), mapping));
   }
 
-  /**
-   * Substitutes type variables across {@code types} according to {@code mapping}.
-   *
-   * <p>When {@code mapping} is empty, returns {@code types} directly without allocating a new list.
-   */
+  /// Substitutes type variables across `types` according to `mapping`.
+  ///
+  /// When `mapping` is empty, returns `types` directly without allocating a new list.
   public ImmutableList<Type> substAll(ImmutableList<Type> types, Map<TyVarSymbol, Type> mapping) {
     if (mapping.isEmpty()) {
       return types;
@@ -542,10 +523,8 @@ public final class Types {
     return ClassTy.create(simples.build());
   }
 
-  /**
-   * Returns a mapping that can be used to adapt the signature 'b' to the type parameters of 'a', or
-   * {@code null} if no such mapping exists.
-   */
+  /// Returns a mapping that can be used to adapt the signature 'b' to the type parameters of 'a',
+  /// or `null` if no such mapping exists.
   private static @Nullable ImmutableMap<TyVarSymbol, Type> getMapping(MethodTy a, MethodTy b) {
     if (a.tyParams().size() != b.tyParams().size()) {
       return null;
@@ -561,10 +540,8 @@ public final class Types {
     return mapping.buildOrThrow();
   }
 
-  /**
-   * Returns a map from formal type parameters to their arguments for a given class type, or an
-   * empty map for non-parameterized types, or {@code null} for raw types.
-   */
+  /// Returns a map from formal type parameters to their arguments for a given class type, or an
+  /// empty map for non-parameterized types, or `null` for raw types.
   public @Nullable ImmutableMap<TyVarSymbol, Type> getMapping(ClassTy ty) {
     ImmutableMap.Builder<TyVarSymbol, Type> mapping = ImmutableMap.builder();
     for (SimpleClassTy s : ty.classes()) {
@@ -821,24 +798,19 @@ public final class Types {
     return type;
   }
 
-  /**
-   * Returns the type of {@code method} viewed as a member of {@code containing}, or {@code null} if
-   * the method's class is not a supertype of {@code containing}.
-   */
+  /// Returns the type of `method` viewed as a member of `containing`, or `null` if the method's
+  /// class is not a supertype of `containing`.
   public @Nullable MethodTy asMemberOf(ClassTy containing, MethodInfo method) {
     return (MethodTy) asMemberOf(containing, method.asType(), method.sym().owner());
   }
 
-  /**
-   * Returns true if {@code overrider} overrides {@code overridden} as members of {@code origin}.
-   * This follows javac's {@code Elements.overrides}.
-   *
-   * <p>Either {@code overrider}'s class is a subtype of {@code overridden}'s class, or {@code
-   * origin} inherits {@code overrider} from a superclass that doesn't implement the superinterface
-   * declaring {@code overridden} (JLS 8.4.8.1). For example, {@code AbstractQueue.add(E)} overrides
-   * {@code BlockingQueue.add(E)} in {@code LinkedBlockingQueue}, although {@code AbstractQueue}
-   * doesn't implement {@code BlockingQueue}.
-   */
+  /// Returns true if `overrider` overrides `overridden` as members of `origin`. This follows
+  /// javac's `Elements.overrides`.
+  ///
+  /// Either `overrider`'s class is a subtype of `overridden`'s class, or `origin` inherits
+  /// `overrider` from a superclass that doesn't implement the superinterface declaring `overridden`
+  /// (JLS 8.4.8.1). For example, `AbstractQueue.add(E)` overrides `BlockingQueue.add(E)` in
+  /// `LinkedBlockingQueue`, although `AbstractQueue` doesn't implement `BlockingQueue`.
   public boolean overrides(MethodInfo overrider, MethodInfo overridden, ClassSymbol origin) {
     if (!overrider.name().equals(overridden.name())) {
       return false;
@@ -875,20 +847,18 @@ public final class Types {
         overrider.sym().owner().owner(), overridden.sym().owner().owner(), overridden.access());
   }
 
-  /**
-   * Returns true if {@code overrider} overrides {@code overridden} in {@code origin} through
-   * inheritance (JLS 8.4.8.1): {@code origin} inherits {@code overrider} from a superclass that
-   * doesn't implement the superinterface declaring {@code overridden}.
-   *
-   * <p>Like javac's {@code Elements.overrides}, which calls {@code MethodSymbol#overrides} with
-   * {@code requireConcreteIfInherited}, {@code overrider} must be a concrete class method, and
-   * {@code overridden} must be abstract or default.
-   *
-   * @param overrider a concrete class method inherited by {@code origin}
-   * @param overridden an abstract or default method inherited by {@code origin}
-   * @param origin the class in which {@code overrider} may override {@code overridden}
-   * @param originType the generic type of {@code origin}
-   */
+  /// Returns true if `overrider` overrides `overridden` in `origin` through inheritance (JLS
+  /// 8.4.8.1): `origin` inherits `overrider` from a superclass that doesn't implement the
+  /// superinterface declaring `overridden`.
+  ///
+  /// Like javac's `Elements.overrides`, which calls `MethodSymbol#overrides` with
+  /// `requireConcreteIfInherited`, `overrider` must be a concrete class method, and `overridden`
+  /// must be abstract or default.
+  ///
+  /// @param overrider a concrete class method inherited by `origin`
+  /// @param overridden an abstract or default method inherited by `origin`
+  /// @param origin the class in which `overrider` may override `overridden`
+  /// @param originType the generic type of `origin`
   private boolean overridesByInheritance(
       MethodInfo overrider, MethodInfo overridden, ClassSymbol origin, ClassTy originType) {
     int overriderAccess = overrider.access();
@@ -922,10 +892,8 @@ public final class Types {
     return isSubsignature(a, b);
   }
 
-  /**
-   * Returns the type of {@code sym} parameterized by its own type parameters, including the
-   * enclosing instance types of inner classes, or {@code null} if {@code sym} cannot be found.
-   */
+  /// Returns the type of `sym` parameterized by its own type parameters, including the enclosing
+  /// instance types of inner classes, or `null` if `sym` cannot be found.
   public @Nullable ClassTy asGenericType(ClassSymbol sym) {
     TypeBoundClass info = classes.get(sym);
     if (info == null) {
@@ -952,10 +920,8 @@ public final class Types {
     return SimpleClassTy.create(sym, args.build(), ImmutableList.of());
   }
 
-  /**
-   * Returns true if a member with the given access flags declared in package {@code to} is visible
-   * from package {@code from}, ignoring nesting (private members are never visible).
-   */
+  /// Returns true if a member with the given access flags declared in package `to` is visible from
+  /// package `from`, ignoring nesting (private members are never visible).
   public static boolean isVisible(PackageSymbol from, PackageSymbol to, int access) {
     return switch (TurbineVisibility.fromAccess(access)) {
       case PUBLIC, PROTECTED -> true;
@@ -972,18 +938,16 @@ public final class Types {
     return info;
   }
 
-  /**
-   * Looks up {@code method} in its owner, falling back to the classpath version of the owner, or
-   * returns {@code null}.
-   *
-   * <p>If a processor generates a source file for a type that already exists on the classpath, the
-   * generated source shadows the classpath type in later rounds. Processors may still hold elements
-   * for methods of the classpath type that they obtained in earlier rounds. Those methods aren't
-   * present in the generated source, even if it declares the same members as the classpath type:
-   * the {@link MethodSymbol}s of class files are identified by their descriptor, and those of
-   * sources by their index in the enclosing class. Those methods are looked up in the classpath
-   * version of the type.
-   */
+  /// Looks up `method` in its owner, falling back to the classpath version of the owner, or returns
+  /// `null`.
+  ///
+  /// If a processor generates a source file for a type that already exists on the classpath, the
+  /// generated source shadows the classpath type in later rounds. Processors may still hold
+  /// elements for methods of the classpath type that they obtained in earlier rounds. Those methods
+  /// aren't present in the generated source, even if it declares the same members as the classpath
+  /// type: the [MethodSymbol]s of class files are identified by their descriptor, and those of
+  /// sources by their index in the enclosing class. Those methods are looked up in the classpath
+  /// version of the type.
   public @Nullable MethodInfo getMethodInfo(MethodSymbol method) {
     MethodInfo result = findMethod(classes.get(method.owner()), method);
     if (result == null) {

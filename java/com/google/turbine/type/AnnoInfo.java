@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/** An annotation use. */
+/// An annotation use.
 public class AnnoInfo {
   private final SourceFile source;
   private final ClassSymbol sym;
@@ -46,27 +46,27 @@ public class AnnoInfo {
     this.values = requireNonNull(values);
   }
 
-  /** The annotation's source, for diagnostics. */
+  /// The annotation's source, for diagnostics.
   public SourceFile source() {
     return source;
   }
 
-  /** The annotation's diagnostic position. */
+  /// The annotation's diagnostic position.
   public int position() {
     return tree.position();
   }
 
-  /** Arguments, either assignments or a single expression. */
+  /// Arguments, either assignments or a single expression.
   public ImmutableList<Expression> args() {
     return tree.args();
   }
 
-  /** Bound element-value pairs. */
+  /// Bound element-value pairs.
   public ImmutableMap<String, Const> values() {
     return values;
   }
 
-  /** The annotation's declaration. */
+  /// The annotation's declaration.
   public ClassSymbol sym() {
     return sym;
   }

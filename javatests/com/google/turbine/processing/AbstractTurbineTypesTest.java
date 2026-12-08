@@ -453,21 +453,17 @@ class AbstractTurbineTypesTest {
     return new TypeParameters(javacTypes, aGroups, turbineTypes, bGroups);
   }
 
-  /**
-   * Discover all types contained in the given element, keyed by their immediate enclosing element.
-   *
-   * <p>This method is executed for both javac and Turbine and is expected to produce the same
-   * results in each case.
-   */
+  /// Discover all types contained in the given element, keyed by their immediate enclosing element.
+  ///
+  /// This method is executed for both javac and Turbine and is expected to produce the same results
+  /// in each case.
   private static void getTypes(
       Types typeUtils, Element element, Multimap<String, TypeMirror> types) {
     element.accept(
         new ElementScanner8<Void, Void>() {
 
-          /**
-           * Returns an element name qualified by all enclosing elements, to allow comparison
-           * between javac and turbine's implementation to group related types.
-           */
+          /// Returns an element name qualified by all enclosing elements, to allow comparison
+          /// between javac and turbine's implementation to group related types.
           String key(Element e) {
             Deque<String> flat = new ArrayDeque<>();
             while (e != null) {

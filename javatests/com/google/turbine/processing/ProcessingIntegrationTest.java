@@ -783,10 +783,8 @@ public class ProcessingIntegrationTest {
     assertThat(messages).contains("[x, y]");
   }
 
-  /**
-   * Records the enclosing type of the type of {@code p.Lib#f} in each round, and generates the
-   * declaration of that type in the first round.
-   */
+  /// Records the enclosing type of the type of `p.Lib#f` in each round, and generates the
+  /// declaration of that type in the first round.
   @SupportedAnnotationTypes("*")
   public static class EnclosingTypeOfGeneratedClassProcessor extends AbstractProcessor {
     @Override

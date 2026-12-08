@@ -68,11 +68,11 @@ public class GeneratedTypesOnClassPathTest {
 
   @Rule public final TemporaryFolder temporaryFolder = new TemporaryFolder();
 
-  /** Creates a source file for each of the given types. */
+  /// Creates a source file for each of the given types.
   @SupportedAnnotationTypes("*")
   public static class CreateTypesProcessor extends AbstractProcessor {
 
-    /** Creates a trivial public class for each of the given canonical names. */
+    /// Creates a trivial public class for each of the given canonical names.
     static CreateTypesProcessor of(String... names) {
       ImmutableMap.Builder<String, String> sources = ImmutableMap.builder();
       for (String name : names) {
@@ -117,7 +117,7 @@ public class GeneratedTypesOnClassPathTest {
     }
   }
 
-  /** Creates a class file for the given type. Generated class files are never bound. */
+  /// Creates a class file for the given type. Generated class files are never bound.
   @SupportedAnnotationTypes("*")
   public static class CreateClassFileProcessor extends AbstractProcessor {
 
@@ -148,11 +148,9 @@ public class GeneratedTypesOnClassPathTest {
     }
   }
 
-  /**
-   * Generates {@code com.example.A} in the first round, which refers to {@code com.example.B}
-   * generated in the second round. Binding the first round leaves an unresolved symbol error in the
-   * log, which is resolved by the second round.
-   */
+  /// Generates `com.example.A` in the first round, which refers to `com.example.B` generated in the
+  /// second round. Binding the first round leaves an unresolved symbol error in the log, which is
+  /// resolved by the second round.
   @SupportedAnnotationTypes("*")
   public static class ChainedProcessor extends AbstractProcessor {
 
@@ -189,10 +187,8 @@ public class GeneratedTypesOnClassPathTest {
     }
   }
 
-  /**
-   * Creates the given sources in successive processing rounds, and optionally in the final round
-   * (when {@link RoundEnvironment#processingOver()} is true).
-   */
+  /// Creates the given sources in successive processing rounds, and optionally in the final round
+  /// (when [RoundEnvironment#processingOver()] is true).
   @SupportedAnnotationTypes("*")
   public static class RoundsProcessor extends AbstractProcessor {
 
@@ -286,10 +282,8 @@ public class GeneratedTypesOnClassPathTest {
     assertThat(bound.generatedSources().keySet()).containsExactly("com/example/Lib.java");
   }
 
-  /**
-   * Inspects {@code com.example.Lib} in each round, and generates a source file that shadows the
-   * classpath version of it in the first round.
-   */
+  /// Inspects `com.example.Lib` in each round, and generates a source file that shadows the
+  /// classpath version of it in the first round.
   @SupportedAnnotationTypes("*")
   public static class ShadowClasspathTypeProcessor extends AbstractProcessor {
 
@@ -344,10 +338,8 @@ public class GeneratedTypesOnClassPathTest {
     assertThat(processor.elementsByRound.get(1)).isSameInstanceAs(processor.elementsByRound.get(0));
   }
 
-  /**
-   * Generates a source file for {@code com.example.Lib} in the first round, and runs {@link
-   * #beforeShadowing} and {@link #afterShadowing} in the first and second rounds.
-   */
+  /// Generates a source file for `com.example.Lib` in the first round, and runs [#beforeShadowing]
+  /// and [#afterShadowing] in the first and second rounds.
   abstract static class ShadowingProcessor extends AbstractProcessor {
 
     private final String generatedLib;
@@ -407,10 +399,8 @@ public class GeneratedTypesOnClassPathTest {
       }
       """;
 
-  /**
-   * Inspects methods of {@code com.example.Lib} that were obtained before it was shadowed by an
-   * identical generated source.
-   */
+  /// Inspects methods of `com.example.Lib` that were obtained before it was shadowed by an
+  /// identical generated source.
   static class ShadowedMethodsProcessor extends ShadowingProcessor {
     private ExecutableElement ctor;
     private ExecutableElement m;
@@ -461,10 +451,8 @@ public class GeneratedTypesOnClassPathTest {
         .inOrder();
   }
 
-  /**
-   * Uses {@link Types} on type mirrors that mention the type variables of a method of {@code
-   * com.example.Lib}, which were obtained before it was shadowed by an identical generated source.
-   */
+  /// Uses [Types] on type mirrors that mention the type variables of a method of `com.example.Lib`,
+  /// which were obtained before it was shadowed by an identical generated source.
   static class ShadowedTypeVariablesProcessor extends ShadowingProcessor {
     private TypeMirror u;
     private TypeMirror methodType;
@@ -512,10 +500,8 @@ public class GeneratedTypesOnClassPathTest {
       }
       """;
 
-  /**
-   * Inspects overloads of {@code com.example.Lib} that were obtained before it was shadowed by an
-   * identical generated source.
-   */
+  /// Inspects overloads of `com.example.Lib` that were obtained before it was shadowed by an
+  /// identical generated source.
   static class ShadowedOverloadsProcessor extends ShadowingProcessor {
     private final List<ExecutableElement> methods = new ArrayList<>();
 
@@ -554,10 +540,8 @@ public class GeneratedTypesOnClassPathTest {
         .inOrder();
   }
 
-  /**
-   * Inspects members of the annotation type {@code com.example.Lib} that were obtained from an
-   * annotation on a classpath type, without creating an element for the annotation type itself.
-   */
+  /// Inspects members of the annotation type `com.example.Lib` that were obtained from an
+  /// annotation on a classpath type, without creating an element for the annotation type itself.
   static class ShadowedAnnotationMembersProcessor extends ShadowingProcessor {
     private ExecutableElement x;
     private ExecutableElement y;
@@ -607,7 +591,7 @@ public class GeneratedTypesOnClassPathTest {
     assertThat(processor.output).containsExactly("x int", "x int", "y int").inOrder();
   }
 
-  /** Inspects a classpath subtype of {@code com.example.Lib} before and after it is shadowed. */
+  /// Inspects a classpath subtype of `com.example.Lib` before and after it is shadowed.
   static class ShadowedSupertypeProcessor extends ShadowingProcessor {
     ShadowedSupertypeProcessor() {
       super("package com.example; public class Lib implements Runnable { public void run() {} }");

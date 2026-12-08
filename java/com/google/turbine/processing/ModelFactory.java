@@ -85,16 +85,13 @@ import javax.lang.model.type.NoType;
 import javax.lang.model.type.NullType;
 import javax.lang.model.type.TypeMirror;
 
-/**
- * A factoy for turbine's implementations of {@link Element} and {@link TypeMirror}.
- *
- * <p>The model provided by those interfaces contains cycles between types and elements, e.g. {@link
- * Element#asType} and {@link javax.lang.model.type.DeclaredType#asElement}. Turbine's internal
- * model uses an immutable representation of classes and types which cannot represent cycles
- * directly. Instead, the implementations in {@link TurbineElement} and {@link TurbineTypeMirror}
- * maintain a reference to this class, and use it to lazily construct edges in the type and element
- * graph.
- */
+/// A factoy for turbine's implementations of [Element] and [TypeMirror].
+///
+/// The model provided by those interfaces contains cycles between types and elements, e.g.
+/// [Element#asType] and [javax.lang.model.type.DeclaredType#asElement]. Turbine's internal model
+/// uses an immutable representation of classes and types which cannot represent cycles directly.
+/// Instead, the implementations in [TurbineElement] and [TurbineTypeMirror] maintain a reference to
+/// this class, and use it to lazily construct edges in the type and element graph.
 public class ModelFactory {
 
   private Env<ClassSymbol, ? extends TypeBoundClass> env;
@@ -131,10 +128,8 @@ public class ModelFactory {
 
   private TopLevelIndex tli;
 
-  /**
-   * The classpath, used to look up members of classpath types that have been shadowed by generated
-   * sources, see {@link Types#getMethodInfo}.
-   */
+  /// The classpath, used to look up members of classpath types that have been shadowed by generated
+  /// sources, see [Types#getMethodInfo].
   private final Env<ClassSymbol, ? extends TypeBoundClass> classPathEnv;
 
   public ModelFactory(
@@ -148,14 +143,12 @@ public class ModelFactory {
     this.types = new Types(cha, env, classPathEnv);
   }
 
-  /**
-   * Returns the {@link com.google.turbine.types.Types} for the current round. A new instance is
-   * created for each round, so callers shouldn't keep it across rounds.
-   *
-   * <p>This is not the {@link javax.lang.model.util.Types} returned by {@code
-   * ProcessingEnvironment.getTypeUtils()}, which is implemented by {@link TurbineTypes} and does
-   * not have this constraint.
-   */
+  /// Returns the [com.google.turbine.types.Types] for the current round. A new instance is created
+  /// for each round, so callers shouldn't keep it across rounds.
+  ///
+  /// This is not the [javax.lang.model.util.Types] returned by
+  /// `ProcessingEnvironment.getTypeUtils()`, which is implemented by [TurbineTypes] and does not
+  /// have this constraint.
   public Types types() {
     return types;
   }
@@ -164,7 +157,7 @@ public class ModelFactory {
     return typeCache.computeIfAbsent(type, this::createTypeMirror);
   }
 
-  /** Creates a {@link TurbineTypeMirror} backed by a {@link Type}. */
+  /// Creates a [TurbineTypeMirror] backed by a [Type].
   private TurbineTypeMirror createTypeMirror(Type type) {
     return switch (type.tyKind()) {
       case PRIM_TY -> {
@@ -192,7 +185,7 @@ public class ModelFactory {
     };
   }
 
-  /** Creates a list of {@link TurbineTypeMirror}s backed by the given {@link Type}s. */
+  /// Creates a list of [TurbineTypeMirror]s backed by the given [Type]s.
   ImmutableList<TypeMirror> asTypeMirrors(Iterable<? extends Type> types) {
     ImmutableList.Builder<TypeMirror> result = ImmutableList.builder();
     for (Type type : types) {
@@ -213,7 +206,7 @@ public class ModelFactory {
     return new TurbineNullType(this);
   }
 
-  /** Creates an {@link Element} backed by the given {@link Symbol}. */
+  /// Creates an [Element] backed by the given [Symbol].
   public Element element(Symbol symbol) {
     return switch (symbol.symKind()) {
       case CLASS -> typeElement((ClassSymbol) symbol);
@@ -296,10 +289,7 @@ public class ModelFactory {
     return result.build();
   }
 
-  /**
-   * Returns the {@link TypeBoundClass} for the given {@link ClassSymbol} from the current
-   * environment.
-   */
+  /// Returns the [TypeBoundClass] for the given [ClassSymbol] from the current environment.
   public TypeBoundClass getSymbol(ClassSymbol sym) {
     return env.get(sym);
   }

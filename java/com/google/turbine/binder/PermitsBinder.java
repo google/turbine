@@ -30,17 +30,15 @@ import java.util.Set;
 
 final class PermitsBinder {
 
-  /**
-   * Given the classes in the current compilation, finds implicit permitted subtypes of sealed
-   * classes.
-   *
-   * <p>See JLS §8.1.1.2 for details of implicit permits.
-   *
-   * @param syms the set of classes being compiled in this compilation unit
-   * @param tenv the environment of the current compilation unit only. Dependencies from the
-   *     classpath or bootclasspath are not required by this pass, because any implicitly permitted
-   *     subtypes are required to be in the same compilation unit as their supertype.
-   */
+  /// Given the classes in the current compilation, finds implicit permitted subtypes of sealed
+  /// classes.
+  ///
+  /// See JLS §8.1.1.2 for details of implicit permits.
+  ///
+  /// @param syms the set of classes being compiled in this compilation unit
+  /// @param tenv the environment of the current compilation unit only. Dependencies from the
+  ///   classpath or bootclasspath are not required by this pass, because any implicitly permitted
+  ///   subtypes are required to be in the same compilation unit as their supertype.
   static SimpleEnv<ClassSymbol, SourceTypeBoundClass> bindPermits(
       ImmutableSet<ClassSymbol> syms, SimpleEnv<ClassSymbol, SourceTypeBoundClass> tenv) {
     Set<ClassSymbol> sealedClassesWithoutExplicitPermits = new HashSet<>();

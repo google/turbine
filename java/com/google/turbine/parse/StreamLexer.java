@@ -29,7 +29,7 @@ import com.google.turbine.model.TurbineJavadoc;
 import java.util.Arrays;
 import org.jspecify.annotations.Nullable;
 
-/** A {@link Lexer} that streams input from a {@link UnicodeEscapePreprocessor}. */
+/// A [Lexer] that streams input from a [UnicodeEscapePreprocessor].
 public class StreamLexer implements Lexer {
 
   private static final int MAX_KEYWORD_LENGTH = 12;
@@ -37,26 +37,24 @@ public class StreamLexer implements Lexer {
 
   private final UnicodeEscapePreprocessor reader;
 
-  /**
-   * A cache of strings read from the input, to avoid repeatedly allocating strings for identifiers
-   * that occur multiple times. It may be shared with other lexers, since identifiers are frequently
-   * repeated across files.
-   */
+  /// A cache of strings read from the input, to avoid repeatedly allocating strings for identifiers
+  /// that occur multiple times. It may be shared with other lexers, since identifiers are
+  /// frequently repeated across files.
   private final StringCache stringCache;
 
-  /** The current input character. */
+  /// The current input character.
   private int ch;
 
-  /** The start position of the current token. */
+  /// The start position of the current token.
   private int position;
 
-  /** The start position of a numeric literal, identifier, or doc comment token. */
+  /// The start position of a numeric literal, identifier, or doc comment token.
   private int readFrom;
 
-  /** The value of the current string literal, character literal, or identifier token. */
+  /// The value of the current string literal, character literal, or identifier token.
   private String value = null;
 
-  /** A saved javadoc comment. */
+  /// A saved javadoc comment.
   private TurbineJavadoc javadoc = null;
 
   public StreamLexer(UnicodeEscapePreprocessor reader, StringCache stringCache) {
@@ -65,18 +63,18 @@ public class StreamLexer implements Lexer {
     eat();
   }
 
-  /** Records the value of a literal. */
+  /// Records the value of a literal.
   private void saveValue(String value) {
     this.value = value;
   }
 
-  /** Records the start position of a literal. */
+  /// Records the start position of a literal.
   private void readFrom() {
     value = null;
     readFrom = reader.position();
   }
 
-  /** Consumes an input character. */
+  /// Consumes an input character.
   private void eat() {
     ch = reader.next();
   }
@@ -94,7 +92,7 @@ public class StreamLexer implements Lexer {
     return value;
   }
 
-  /** Returns {@code reader.readString(from, to)}, reusing a previously read string if possible. */
+  /// Returns `reader.readString(from, to)`, reusing a previously read string if possible.
   private String internedString(int from, int to) {
     return stringCache.getSubstring(reader.input(), from, to);
   }
@@ -1258,11 +1256,9 @@ public class StreamLexer implements Lexer {
     return makeIdent(reader.input(), readFrom, reader.position());
   }
 
-  /**
-   * Builds a lookup table of keyword tokens (including {@code true}, {@code false}, and {@code
-   * null}) indexed by {@code [length][firstChar - 'a']}. Non-keyword tokens in {@link Token} start
-   * with punctuation or {@code '<'} (e.g. {@code "<identifier>"}).
-   */
+  /// Builds a lookup table of keyword tokens (including `true`, `false`, and `null`) indexed by
+  /// `[length][firstChar - 'a']`. Non-keyword tokens in [Token] start with punctuation or `'<'`
+  /// (e.g. `"<identifier>"`).
   private static Token[][][] buildKeywords() {
     Token[] empty = new Token[0];
     Token[][][] keywords = new Token[MAX_KEYWORD_LENGTH + 1][26][];

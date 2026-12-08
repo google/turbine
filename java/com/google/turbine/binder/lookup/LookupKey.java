@@ -21,10 +21,8 @@ import com.google.errorprone.annotations.Immutable;
 import com.google.turbine.tree.Tree.Ident;
 import java.util.NoSuchElementException;
 
-/**
- * The key for a qualified name lookup; effectively an immutable iterator over parts of a qualified
- * name.
- */
+/// The key for a qualified name lookup; effectively an immutable iterator over parts of a qualified
+/// name.
 @Immutable
 public class LookupKey {
   private final ImmutableList<Ident> simpleNames;
@@ -39,7 +37,7 @@ public class LookupKey {
     this.idx = idx;
   }
 
-  /** The first simple name in the qualified type name. */
+  /// The first simple name in the qualified type name.
   public Ident first() {
     return simpleNames.get(idx);
   }
@@ -48,19 +46,15 @@ public class LookupKey {
     return idx + 1 < simpleNames.size();
   }
 
-  /**
-   * A {@link LookupKey} with the first simple name removed.
-   *
-   * <p>Used when resolving qualified top-level names, e.g. {@code java.util.HashMap.Entry} might be
-   * resolved in the following stages, ending with a resolved class and a {@link LookupKey} for any
-   * remaining nested type names (which may not be canonical).
-   *
-   * <ul>
-   *   <li>{@code ((PACKAGE java) (KEY util.HashMap.Entry))}
-   *   <li>{@code ((PACKAGE java.util) (KEY HashMap.Entry))}
-   *   <li>{@code ((CLASS java.util.HashMap) (KEY Entry))}
-   * </ul>
-   */
+  /// A [LookupKey] with the first simple name removed.
+  ///
+  /// Used when resolving qualified top-level names, e.g. `java.util.HashMap.Entry` might be
+  /// resolved in the following stages, ending with a resolved class and a [LookupKey] for any
+  /// remaining nested type names (which may not be canonical).
+  ///
+  /// - `((PACKAGE java) (KEY util.HashMap.Entry))`
+  /// - `((PACKAGE java.util) (KEY HashMap.Entry))`
+  /// - `((CLASS java.util.HashMap) (KEY Entry))`
   public LookupKey rest() {
     if (!hasNext()) {
       throw new NoSuchElementException();
@@ -68,7 +62,7 @@ public class LookupKey {
     return new LookupKey(simpleNames, idx + 1);
   }
 
-  /** The simple names of the type. */
+  /// The simple names of the type.
   public ImmutableList<Ident> simpleNames() {
     return idx == 0 ? simpleNames : simpleNames.subList(idx, simpleNames.size());
   }

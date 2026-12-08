@@ -18,11 +18,9 @@ package com.google.turbine.binder.lookup;
 
 import org.jspecify.annotations.Nullable;
 
-/** A scope that defines types, and supports qualified name resolution. */
+/// A scope that defines types, and supports qualified name resolution.
 public interface Scope {
-  /**
-   * Performs qualified name lookup on the given {@link LookupKey}, and returns either a {@link
-   * LookupResult} or else {@code null} indicating that the name could not be resolved.
-   */
+  /// Performs qualified name lookup on the given [LookupKey], and returns either a [LookupResult]
+  /// or else `null` indicating that the name could not be resolved.
   @Nullable LookupResult lookup(LookupKey lookupKey);
 }

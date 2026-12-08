@@ -32,7 +32,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-/** An AST node. */
+/// An AST node.
 public abstract sealed class Tree {
 
   public abstract Kind kind();
@@ -55,7 +55,7 @@ public abstract sealed class Tree {
     return Pretty.pretty(this);
   }
 
-  /** Tree kind. */
+  /// Tree kind.
   public enum Kind {
     IDENT,
     WILD_TY,
@@ -90,7 +90,7 @@ public abstract sealed class Tree {
     MOD_PROVIDES
   }
 
-  /** An identifier. */
+  /// An identifier.
   @Immutable
   public static final class Ident extends Tree {
 
@@ -122,7 +122,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A type use. */
+  /// A type use.
   public abstract static sealed class Type extends Tree {
     private final ImmutableList<Anno> annos;
 
@@ -136,14 +136,14 @@ public abstract sealed class Tree {
     }
   }
 
-  /** An expression. */
+  /// An expression.
   public abstract static sealed class Expression extends Tree {
     public Expression(int position) {
       super(position);
     }
   }
 
-  /** A wildcard type, possibly with an upper or lower bound. */
+  /// A wildcard type, possibly with an upper or lower bound.
   public static final class WildTy extends Type {
     private final Optional<Type> upper;
     private final Optional<Type> lower;
@@ -166,26 +166,22 @@ public abstract sealed class Tree {
       return visitor.visitWildTy(this, input);
     }
 
-    /**
-     * An optional upper (extends) bound.
-     *
-     * <p>At most one of {@link #upper} and {@link #lower} will be set.
-     */
+    /// An optional upper (extends) bound.
+    ///
+    /// At most one of [#upper] and [#lower] will be set.
     public Optional<Type> upper() {
       return upper;
     }
 
-    /**
-     * An optional lower (super) bound.
-     *
-     * <p>At most one of {@link #upper} and {@link #lower} will be set.
-     */
+    /// An optional lower (super) bound.
+    ///
+    /// At most one of [#upper] and [#lower] will be set.
     public Optional<Type> lower() {
       return lower;
     }
   }
 
-  /** An array type. */
+  /// An array type.
   public static final class ArrTy extends Type {
     private final Type elem;
 
@@ -205,17 +201,15 @@ public abstract sealed class Tree {
       return visitor.visitArrTy(this, input);
     }
 
-    /**
-     * The element type of the array.
-     *
-     * <p>Multi-dimensional arrays are represented as nested {@link ArrTy}s.
-     */
+    /// The element type of the array.
+    ///
+    /// Multi-dimensional arrays are represented as nested [ArrTy]s.
     public Type elem() {
       return elem;
     }
   }
 
-  /** A primitive type. */
+  /// A primitive type.
   public static final class PrimTy extends Type {
     private final TurbineConstantTypeKind tykind;
 
@@ -235,13 +229,13 @@ public abstract sealed class Tree {
       return visitor.visitPrimTy(this, input);
     }
 
-    /** The primtiive type. */
+    /// The primtiive type.
     public TurbineConstantTypeKind tykind() {
       return tykind;
     }
   }
 
-  /** The void type, used only for void-returning methods. */
+  /// The void type, used only for void-returning methods.
   public static final class VoidTy extends Type {
 
     @Override
@@ -260,7 +254,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A class, enum, interface, or annotation {@link Type}. */
+  /// A class, enum, interface, or annotation [Type].
   public static final class ClassTy extends Type {
     private final Optional<ClassTy> base;
     private final Ident name;
@@ -289,21 +283,19 @@ public abstract sealed class Tree {
       return visitor.visitClassTy(this, input);
     }
 
-    /**
-     * The base type, for qualified type uses.
-     *
-     * <p>For example, {@code Map.Entry}.
-     */
+    /// The base type, for qualified type uses.
+    ///
+    /// For example, `Map.Entry`.
     public Optional<ClassTy> base() {
       return base;
     }
 
-    /** The simple name of the type. */
+    /// The simple name of the type.
     public Ident name() {
       return name;
     }
 
-    /** A possibly empty list of type arguments. */
+    /// A possibly empty list of type arguments.
     public ImmutableList<Type> tyargs() {
       return tyargs;
     }
@@ -335,7 +327,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 3.10 literal expression. */
+  /// A JLS 3.10 literal expression.
   public static final class Literal extends Expression {
     private final TurbineConstantTypeKind tykind;
     private final Const value;
@@ -366,7 +358,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 15.8.5 parenthesized expression. */
+  /// A JLS 15.8.5 parenthesized expression.
   public static final class Paren extends Expression {
     private final Expression expr;
 
@@ -391,7 +383,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 15.16 cast expression. */
+  /// A JLS 15.16 cast expression.
   public static final class TypeCast extends Expression {
     private final Type ty;
     private final Expression expr;
@@ -422,7 +414,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 15.14 - 14.15 unary expression. */
+  /// A JLS 15.14 - 14.15 unary expression.
   public static final class Unary extends Expression {
     private final Expression expr;
     private final TurbineOperatorKind op;
@@ -453,7 +445,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 15.17 - 14.24 binary expression. */
+  /// A JLS 15.17 - 14.24 binary expression.
   public static final class Binary extends Expression {
     private final Expression lhs;
     private final Expression rhs;
@@ -502,7 +494,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 4.12.4 constant variable. */
+  /// A JLS 4.12.4 constant variable.
   public static final class ConstVarName extends Expression {
     private final ImmutableList<Ident> name;
 
@@ -527,7 +519,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 15.8.2 class literal. */
+  /// A JLS 15.8.2 class literal.
   public static final class ClassLiteral extends Expression {
 
     private final Type type;
@@ -553,7 +545,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 15.26 assignment expression. */
+  /// A JLS 15.26 assignment expression.
   public static final class Assign extends Expression {
     private final Ident name;
     private final Expression expr;
@@ -584,7 +576,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 15.25 conditional expression. */
+  /// A JLS 15.25 conditional expression.
   public static final class Conditional extends Expression {
     private final Expression cond;
     private final Expression iftrue;
@@ -621,7 +613,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** JLS 10.6 array initializer. */
+  /// JLS 10.6 array initializer.
   public static final class ArrayInit extends Expression {
     private final ImmutableList<Expression> exprs;
 
@@ -646,7 +638,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 7.3 compilation unit. */
+  /// A JLS 7.3 compilation unit.
   public static final class CompUnit extends Tree {
     private final Optional<PkgDecl> pkg;
     private final Optional<ModDecl> mod;
@@ -701,7 +693,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 7.5 import declaration. */
+  /// A JLS 7.5 import declaration.
   public static final class ImportDecl extends Tree {
     private final ImmutableList<Ident> type;
     private final boolean stat;
@@ -729,18 +721,18 @@ public abstract sealed class Tree {
       return type;
     }
 
-    /** Returns true for static member imports. */
+    /// Returns true for static member imports.
     public boolean stat() {
       return stat;
     }
 
-    /** Returns true for wildcard imports. */
+    /// Returns true for wildcard imports.
     public boolean wild() {
       return wild;
     }
   }
 
-  /** A JLS 8.3 field declaration, JLS 8.4.1 formal method parameter, or JLS 14.4 variable. */
+  /// A JLS 8.3 field declaration, JLS 8.4.1 formal method parameter, or JLS 14.4 variable.
   public static final class VarDecl extends Tree {
     private final ImmutableSet<TurbineModifier> mods;
     private final ImmutableList<Anno> annos;
@@ -797,16 +789,14 @@ public abstract sealed class Tree {
       return init;
     }
 
-    /**
-     * A javadoc comment, excluding the opening and closing delimiters but including all interior
-     * characters and whitespace.
-     */
+    /// A javadoc comment, excluding the opening and closing delimiters but including all interior
+    /// characters and whitespace.
     public @Nullable TurbineJavadoc javadoc() {
       return javadoc;
     }
   }
 
-  /** A JLS 8.4 method declaration. */
+  /// A JLS 8.4 method declaration.
   public static final class MethDecl extends Tree {
     private final ImmutableSet<TurbineModifier> mods;
     private final ImmutableList<Anno> annos;
@@ -884,16 +874,14 @@ public abstract sealed class Tree {
       return defaultValue;
     }
 
-    /**
-     * A javadoc comment, excluding the opening and closing delimiters but including all interior
-     * characters and whitespace.
-     */
+    /// A javadoc comment, excluding the opening and closing delimiters but including all interior
+    /// characters and whitespace.
     public @Nullable TurbineJavadoc javadoc() {
       return javadoc;
     }
   }
 
-  /** A JLS 9.7 annotation. */
+  /// A JLS 9.7 annotation.
   public static final class Anno extends Tree {
     private final ImmutableList<Ident> name;
     private final ImmutableList<Expression> args;
@@ -924,10 +912,8 @@ public abstract sealed class Tree {
     }
   }
 
-  /**
-   * An annotation in an expression context, e.g. an annotation literal nested inside another
-   * annotation.
-   */
+  /// An annotation in an expression context, e.g. an annotation literal nested inside another
+  /// annotation.
   public static final class AnnoExpr extends Expression {
 
     private final Anno value;
@@ -937,7 +923,7 @@ public abstract sealed class Tree {
       this.value = value;
     }
 
-    /** The annotation. */
+    /// The annotation.
     public Anno value() {
       return value;
     }
@@ -954,7 +940,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 7.6 or 8.5 type declaration. */
+  /// A JLS 7.6 or 8.5 type declaration.
   public static final class TyDecl extends Tree {
     private final ImmutableSet<TurbineModifier> mods;
     private final ImmutableList<Anno> annos;
@@ -1046,16 +1032,14 @@ public abstract sealed class Tree {
       return tykind;
     }
 
-    /**
-     * A javadoc comment, excluding the opening and closing delimiters but including all interior
-     * characters and whitespace.
-     */
+    /// A javadoc comment, excluding the opening and closing delimiters but including all interior
+    /// characters and whitespace.
     public @Nullable TurbineJavadoc javadoc() {
       return javadoc;
     }
   }
 
-  /** A JLS 4.4. type variable declaration. */
+  /// A JLS 4.4. type variable declaration.
   public static final class TyParam extends Tree {
     private final Ident name;
     private final ImmutableList<Tree> bounds;
@@ -1093,7 +1077,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 7.4 package declaration. */
+  /// A JLS 7.4 package declaration.
   public static final class PkgDecl extends Tree {
     private final ImmutableList<Ident> name;
     private final ImmutableList<Anno> annos;
@@ -1134,7 +1118,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 7.7 module declaration. */
+  /// A JLS 7.7 module declaration.
   public static final class ModDecl extends Tree {
 
     private final ImmutableList<Anno> annos;
@@ -1183,10 +1167,10 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A kind of module directive. */
+  /// A kind of module directive.
   public abstract static sealed class ModDirective extends Tree {
 
-    /** A module directive kind. */
+    /// A module directive kind.
     public enum DirectiveKind {
       REQUIRES,
       EXPORTS,
@@ -1202,7 +1186,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 7.7.1 module requires directive. */
+  /// A JLS 7.7.1 module requires directive.
   public static final class ModRequires extends ModDirective {
 
     private final ImmutableSet<TurbineModifier> mods;
@@ -1239,7 +1223,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 7.7.2 module exports directive. */
+  /// A JLS 7.7.2 module exports directive.
   public static final class ModExports extends ModDirective {
 
     private final String packageName;
@@ -1276,7 +1260,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 7.7.2 module opens directive. */
+  /// A JLS 7.7.2 module opens directive.
   public static final class ModOpens extends ModDirective {
 
     private final String packageName;
@@ -1313,7 +1297,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 7.7.3 module uses directive. */
+  /// A JLS 7.7.3 module uses directive.
   public static final class ModUses extends ModDirective {
 
     private final ImmutableList<Ident> typeName;
@@ -1344,7 +1328,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A JLS 7.7.4 module uses directive. */
+  /// A JLS 7.7.4 module uses directive.
   public static final class ModProvides extends ModDirective {
 
     private final ImmutableList<Ident> typeName;
@@ -1384,7 +1368,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /** A visitor for {@link Tree}s. */
+  /// A visitor for [Tree]s.
   public interface Visitor<I extends @Nullable Object, O extends @Nullable Object> {
     O visitIdent(Ident ident, I input);
 

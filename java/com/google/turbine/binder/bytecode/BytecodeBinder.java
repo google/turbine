@@ -55,19 +55,17 @@ import java.util.Map;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
-/** Bind {@link Type}s from bytecode. */
+/// Bind [Type]s from bytecode.
 public final class BytecodeBinder {
 
-  /** Context that is required to create types from type signatures in bytecode. */
+  /// Context that is required to create types from type signatures in bytecode.
   interface Scope {
-    /** Look up a type variable by name on an enclosing method or class. */
+    /// Look up a type variable by name on an enclosing method or class.
     TyVarSymbol apply(String input);
 
-    /**
-     * Returns the enclosing class for a nested class, or {@code null}.
-     *
-     * <p>Locating type annotations on nested classes requires knowledge of their enclosing types.
-     */
+    /// Returns the enclosing class for a nested class, or `null`.
+    ///
+    /// Locating type annotations on nested classes requires knowledge of their enclosing types.
     @Nullable ClassSymbol outer(ClassSymbol sym);
   }
 
@@ -183,10 +181,8 @@ public final class BytecodeBinder {
     return result.build();
   }
 
-  /**
-   * Similar to {@link Type.ClassTy#asNonParametricClassTy}, but handles any provided type
-   * annotations and attaches them to the corresponding {@link Type.ClassTy.SimpleClassTy}.
-   */
+  /// Similar to [Type.ClassTy#asNonParametricClassTy], but handles any provided type annotations
+  /// and attaches them to the corresponding [Type.ClassTy.SimpleClassTy].
   public static Type.ClassTy asNonParametricClassTy(
       ClassSymbol sym, ImmutableList<TypeAnnotationInfo> annotations, Scope scope) {
     return asNonParametricClassTy(sym, scope, typeAnnotationsByPath(annotations, scope));
@@ -305,11 +301,9 @@ public final class BytecodeBinder {
         new FieldSymbol(asClassSymbol(value.typeName()), value.constName()));
   }
 
-  /**
-   * Returns a {@link ModuleInfo} given a module-info class file. Currently only the module's name,
-   * version, and flags are populated, since the directives are not needed by turbine at compile
-   * time.
-   */
+  /// Returns a [ModuleInfo] given a module-info class file. Currently only the module's name,
+  /// version, and flags are populated, since the directives are not needed by turbine at compile
+  /// time.
   public static ModuleInfo bindModuleInfo(Supplier<String> path, Supplier<byte[]> bytes) {
     ClassFile classFile = ClassReader.read(path, bytes.get());
     ClassFile.ModuleInfo module = classFile.module();

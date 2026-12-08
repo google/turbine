@@ -20,7 +20,7 @@ import com.google.turbine.binder.sym.FieldSymbol;
 import com.google.turbine.model.Const;
 import org.jspecify.annotations.Nullable;
 
-/** An enum constant. */
+/// An enum constant.
 public class EnumConstantValue extends Const {
 
   private final FieldSymbol sym;

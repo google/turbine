@@ -19,13 +19,11 @@ package com.google.turbine.binder;
 import com.google.common.collect.ImmutableList;
 import java.util.function.UnaryOperator;
 
-/** Utilities for binding passes that reuse unchanged immutable lists. */
+/// Utilities for binding passes that reuse unchanged immutable lists.
 final class ImmutableListUtil {
 
-  /**
-   * Applies {@code fn} to each element of {@code items}, and returns {@code items} itself if every
-   * result is identical ({@code ==}) to its input. Otherwise returns a new list of the results.
-   */
+  /// Applies `fn` to each element of `items`, and returns `items` itself if every result is
+  /// identical (`==`) to its input. Otherwise returns a new list of the results.
   // Identity is intentional: the binding passes return their input when nothing changed, so
   // reference equality detects that cheaply without deep equals() comparisons.
   @SuppressWarnings("ReferenceEquality")

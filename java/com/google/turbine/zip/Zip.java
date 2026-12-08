@@ -37,38 +37,33 @@ import java.util.zip.InflaterInputStream;
 import java.util.zip.ZipException;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A fast, minimal, and somewhat garbage zip implementation. This exists because graal <a
- * href="http://mail.openjdk.java.net/pipermail/graal-dev/2017-August/005039.html">doesn't yet
- * support</a> {@link java.util.zip.ZipFile}, and {@link java.util.zip.ZipInputStream} doesn't have
- * the performance we'd like (*). If you're reading this, you almost certainly want {@code ZipFile}
- * instead.
- *
- * <p>If you're reading this because you're fixing a bug, sorry.
- *
- * <p>(*) A benchmark that iterates over all of the entries in rt.jar takes 6.97ms to run with this
- * implementation and 202.99ms with ZipInputStream. (Those are averages across 100 reps, and I
- * verified they're doing the same work.) This is likely largely due to ZipInputStream reading the
- * entire file from the beginning to scan the local headers, whereas this implementation (and
- * ZipFile) only read the central directory. Iterating over the entries (but not reading the data)
- * is an interesting benchmark because we typically only read ~10% of the compile-time classpath, so
- * most time is spent just scanning entry names. And rt.jar is an interesting test case because
- * every compilation has to read it, and it dominates the size of the classpath for small
- * compilations.
- *
- * <p>Implementation notes:
- *
- * <ul>
- *   <li>Leading garbage may be supported, since the archive is read backwards using the central
- *       directory. Archives modified with zip -A may not be supported. Trailing garbage is not
- *       supported.
- *   <li>UTF-8 is the only supported encoding.
- *   <li>STORED and DEFLATE are the only supported compression methods.
- *   <li>Zip files larger than Integer.MAX_VALUE bytes are not supported.
- *   <li>The only supported ZIP64 field is ENDTOT. This implementation assumes that the ZIP64 end
- *       header is present only if ENDTOT in EOCD header is 0xFFFF.
- * </ul>
- */
+/// A fast, minimal, and somewhat garbage zip implementation. This exists because graal [doesn't yet
+/// support](http://mail.openjdk.java.net/pipermail/graal-dev/2017-August/005039.html)
+/// [java.util.zip.ZipFile], and [java.util.zip.ZipInputStream] doesn't have the performance we'd
+/// like (\*). If you're reading this, you almost certainly want `ZipFile` instead.
+///
+/// If you're reading this because you're fixing a bug, sorry.
+///
+/// (\*) A benchmark that iterates over all of the entries in rt.jar takes 6.97ms to run with this
+/// implementation and 202.99ms with ZipInputStream. (Those are averages across 100 reps, and I
+/// verified they're doing the same work.) This is likely largely due to ZipInputStream reading the
+/// entire file from the beginning to scan the local headers, whereas this implementation (and
+/// ZipFile) only read the central directory. Iterating over the entries (but not reading the data)
+/// is an interesting benchmark because we typically only read ~10% of the compile-time classpath,
+/// so most time is spent just scanning entry names. And rt.jar is an interesting test case because
+/// every compilation has to read it, and it dominates the size of the classpath for small
+/// compilations.
+///
+/// Implementation notes:
+///
+/// - Leading garbage may be supported, since the archive is read backwards using the central
+///   directory. Archives modified with zip -A may not be supported. Trailing garbage is not
+///   supported.
+/// - UTF-8 is the only supported encoding.
+/// - STORED and DEFLATE are the only supported compression methods.
+/// - Zip files larger than Integer.MAX_VALUE bytes are not supported.
+/// - The only supported ZIP64 field is ENDTOT. This implementation assumes that the ZIP64 end
+///   header is present only if ENDTOT in EOCD header is 0xFFFF.
 public final class Zip {
 
   static final int ZIP64_ENDSIG = 0x06064b50;
@@ -101,15 +96,13 @@ public final class Zip {
 
   static final long ZIP64_MAGICVAL = 0xFFFFFFFFL;
 
-  /**
-   * Threshold in bytes below which reads use positional I/O ({@code pread64}) into heap buffers
-   * rather than memory-mapping ({@code mmap}).
-   *
-   * <p>Memory-mapping small regions incurs overhead from creating virtual memory areas (VMAs), page
-   * table manipulation, and kernel lock contention ({@code mmap_lock}) during concurrent classpath
-   * scanning across large numbers of JAR files. 64 KiB covers nearly all class files and central
-   * directory headers while remaining well below GC humongous allocation thresholds.
-   */
+  /// Threshold in bytes below which reads use positional I/O (`pread64`) into heap buffers rather
+  /// than memory-mapping (`mmap`).
+  ///
+  /// Memory-mapping small regions incurs overhead from creating virtual memory areas (VMAs), page
+  /// table manipulation, and kernel lock contention (`mmap_lock`) during concurrent classpath
+  /// scanning across large numbers of JAR files. 64 KiB covers nearly all class files and central
+  /// directory headers while remaining well below GC humongous allocation thresholds.
   private static final int MMAP_THRESHOLD = 64 * 1024;
 
   private static ByteBuffer readFully(FileChannel chan, long offset, int length)
@@ -126,11 +119,10 @@ public final class Zip {
     return buf.flip().order(ByteOrder.LITTLE_ENDIAN);
   }
 
-  /**
-   * Reads or memory-maps a slice of the channel. For small regions (less than {@value
-   * #MMAP_THRESHOLD} bytes), positional reads into heap buffers are preferred over memory-mapping
-   * to avoid virtual memory area (VMA) allocation overhead and page table / mmap_lock contention.
-   */
+  /// Reads or memory-maps a slice of the channel. For small regions (less than
+  /// {@value #MMAP_THRESHOLD} bytes), positional reads into heap buffers are preferred over
+  /// memory-mapping to avoid virtual memory area (VMA) allocation overhead and page table /
+  /// mmap_lock contention.
   private static ByteBuffer mapOrRead(FileChannel chan, long offset, long length)
       throws IOException {
     if (length < MMAP_THRESHOLD) {
@@ -139,10 +131,10 @@ public final class Zip {
     return chan.map(MapMode.READ_ONLY, offset, length).order(ByteOrder.LITTLE_ENDIAN);
   }
 
-  /** Iterates over a zip archive. */
+  /// Iterates over a zip archive.
   static class ZipIterator implements Iterator<Entry> {
 
-    /** A reader for the backing storage. */
+    /// A reader for the backing storage.
     private final FileChannel chan;
 
     private final Path path;
@@ -160,7 +152,7 @@ public final class Zip {
       return cdindex < cd.limit();
     }
 
-    /** Returns a {@link Entry} for the current CEN entry. */
+    /// Returns a [Entry] for the current CEN entry.
     @Override
     public Entry next() {
       // TODO(cushon): technically we're supposed to throw NSEE
@@ -185,7 +177,7 @@ public final class Zip {
     }
   }
 
-  /** Provides an {@link Iterable} of {@link Entry} over a zip archive. */
+  /// Provides an [Iterable] of [Entry] over a zip archive.
   public static class ZipIterable implements Iterable<Entry>, Closeable {
 
     private final Path path;
@@ -283,7 +275,7 @@ public final class Zip {
     }
   }
 
-  /** An entry in a zip archive. */
+  /// An entry in a zip archive.
   public static class Entry implements Supplier<byte[]> {
 
     private final Path path;
@@ -298,15 +290,13 @@ public final class Zip {
       this.cdindex = cdindex;
     }
 
-    /**
-     * The entry name. This is decoded on each call rather than stored, since most entries' names
-     * are only read once.
-     */
+    /// The entry name. This is decoded on each call rather than stored, since most entries' names
+    /// are only read once.
     public String name() {
       return ZipIterator.string(cd, cdindex + CENHDR, cd.getChar(cdindex + CENNAM));
     }
 
-    /** The entry data. */
+    /// The entry data.
     public byte[] data() {
       // Read the offset and variable lengths from the central directory and then try to map in the
       // data section in one shot.
@@ -341,10 +331,8 @@ public final class Zip {
       };
     }
 
-    /**
-     * Number of extra bytes to read for each file, to avoid re-mapping the data if the local header
-     * reports more extra field data than the central directory.
-     */
+    /// Number of extra bytes to read for each file, to avoid re-mapping the data if the local
+    /// header reports more extra field data than the central directory.
     static final int EXTRA_FIELD_SLACK = 128;
 
     private byte[] getBytes(

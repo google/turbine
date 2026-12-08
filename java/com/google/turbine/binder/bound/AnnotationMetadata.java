@@ -25,10 +25,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.EnumSet;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Annotation metadata, e.g. from {@link java.lang.annotation.Target}, {@link
- * java.lang.annotation.Retention}, and {@link java.lang.annotation.Repeatable}.
- */
+/// Annotation metadata, e.g. from [java.lang.annotation.Target], [java.lang.annotation.Retention],
+/// and [java.lang.annotation.Repeatable].
 public class AnnotationMetadata {
 
   public static final ImmutableSet<TurbineElementType> DEFAULT_TARGETS = getDefaultElements();
@@ -53,17 +51,17 @@ public class AnnotationMetadata {
     this.repeatable = repeatable;
   }
 
-  /** The retention policy specified by the {@code @Retention} meta-annotation. */
+  /// The retention policy specified by the `@Retention` meta-annotation.
   public RetentionPolicy retention() {
     return retention;
   }
 
-  /** Target element types specified by the {@code @Target} meta-annotation. */
+  /// Target element types specified by the `@Target` meta-annotation.
   public ImmutableSet<TurbineElementType> target() {
     return target;
   }
 
-  /** The container annotation for {@code @Repeated} annotations. */
+  /// The container annotation for `@Repeated` annotations.
   public @Nullable ClassSymbol repeatable() {
     return repeatable;
   }

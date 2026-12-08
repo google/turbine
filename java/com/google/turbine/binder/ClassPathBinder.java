@@ -45,24 +45,18 @@ import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 import org.jspecify.annotations.Nullable;
 
-/** Sets up an environment for symbols on the classpath. */
+/// Sets up an environment for symbols on the classpath.
 public final class ClassPathBinder {
 
-  /**
-   * The prefix for repackaged transitive dependencies; see {@link
-   * com.google.turbine.deps.Transitive}.
-   */
+  /// The prefix for repackaged transitive dependencies; see [com.google.turbine.deps.Transitive].
   public static final String TRANSITIVE_PREFIX = "META-INF/TRANSITIVE/";
 
-  /**
-   * The suffix for repackaged transitive dependencies; see {@link
-   * com.google.turbine.deps.Transitive}.
-   */
+  /// The suffix for repackaged transitive dependencies; see [com.google.turbine.deps.Transitive].
   public static final String TRANSITIVE_SUFFIX = ".turbine";
 
   private static final Attributes.Name ORIGINAL_JAR_PATH = new Attributes.Name("Original-Jar-Path");
 
-  /** Creates an environment containing symbols in the given classpath. */
+  /// Creates an environment containing symbols in the given classpath.
   public static ClassPath bindClasspath(TurbineExecutor executor, Collection<Path> paths) {
     var env =
         new Env<ClassSymbol, BytecodeBoundClass>() {
@@ -143,10 +137,7 @@ public final class ClassPathBinder {
     };
   }
 
-  /**
-   * A non-class jar entry. The name is stored because {@link Zip.Entry#name()} decodes it on each
-   * call.
-   */
+  /// A non-class jar entry. The name is stored because [Zip.Entry#name()] decodes it on each call.
   private record Resource(String name, Zip.Entry entry) {}
 
   private record JarResult(

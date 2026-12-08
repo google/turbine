@@ -19,7 +19,7 @@ package com.google.turbine.binder.sym;
 import com.google.errorprone.annotations.Immutable;
 import org.jspecify.annotations.Nullable;
 
-/** A package symbol. */
+/// A package symbol.
 @Immutable
 public class PackageSymbol implements Symbol {
 

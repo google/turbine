@@ -30,7 +30,7 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.TypeElement;
 import org.jspecify.annotations.Nullable;
 
-/** A {@link RoundEnvironment}. */
+/// A [RoundEnvironment].
 public class TurbineRoundEnvironment implements RoundEnvironment {
 
   private final ModelFactory factory;

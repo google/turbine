@@ -21,12 +21,10 @@ import com.google.common.escape.CharEscaper;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * A factory for Escaper instances used to escape strings for safe use in Java.
- *
- * <p>This is a subset of source code escapers that are in the process of being open-sourced as part
- * of guava, see: https://github.com/google/guava/issues/1620
- */
+/// A factory for Escaper instances used to escape strings for safe use in Java.
+///
+/// This is a subset of source code escapers that are in the process of being open-sourced as part
+/// of guava, see: https://github.com/google/guava/issues/1620
 // TODO(cushon): migrate to the guava version once it is open-sourced, and delete this
 public final class SourceCodeEscapers {
   private SourceCodeEscapers() {}
@@ -40,14 +38,13 @@ public final class SourceCodeEscapers {
 
   private static final char[] HEX_DIGITS = "0123456789abcdef".toCharArray();
 
-  /**
-   * Returns an {@link CharEscaper} instance that escapes special characters in a string so it can
-   * safely be included in either a Java character literal or string literal. This is the preferred
-   * way to escape Java characters for use in String or character literals.
-   *
-   * <p>See: <a href="https://docs.oracle.com/javase/specs/jls/se14/html/jls-3.html#jls-3.10.6" >The
-   * Java Language Specification</a> for more details.
-   */
+  /// Returns an [CharEscaper] instance that escapes special characters in a string so it can safely
+  /// be included in either a Java character literal or string literal. This is the preferred way to
+  /// escape Java characters for use in String or character literals.
+  ///
+  /// See: [The Java Language
+  /// Specification](https://docs.oracle.com/javase/specs/jls/se14/html/jls-3.html#jls-3.10.6) for
+  /// more details.
   public static CharEscaper javaCharEscaper() {
     return JAVA_CHAR_ESCAPER;
   }

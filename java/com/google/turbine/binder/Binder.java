@@ -74,25 +74,23 @@ import javax.annotation.processing.Processor;
 import javax.tools.Diagnostic;
 import org.jspecify.annotations.Nullable;
 
-/** The entry point for analysis. */
+/// The entry point for analysis.
 public final class Binder {
 
-  /**
-   * The inputs to {@link #bind(TurbineExecutor, BindingRequest)} and {@link #bind(TurbineExecutor,
-   * TurbineLog, BindingRequest)}.
-   *
-   * @param units The compilation units to bind.
-   * @param classpath The classpath to compile against.
-   * @param bootclasspath The bootclasspath (the platform classes) to compile against.
-   * @param processorInfo The annotation processors to run, if any. Processing only happens if there
-   *     are processors and at least one compilation unit.
-   * @param moduleVersion The version to record for any modules declared by the compilation units,
-   *     as with javac's {@code --module-version}.
-   * @param retainDecls Whether to keep the declaration ASTs of the bound classes and their members
-   *     in the result. If not, they're dropped after binding to save memory, and the result can be
-   *     used for lowering and dependency analysis, but not for building a {@code javax.lang.model}
-   *     (e.g. for doc comments). Declarations are always kept if annotation processors run.
-   */
+  /// The inputs to [#bind(TurbineExecutor, BindingRequest)] and
+  /// [#bind(TurbineExecutor, TurbineLog, BindingRequest)].
+  ///
+  /// @param units The compilation units to bind.
+  /// @param classpath The classpath to compile against.
+  /// @param bootclasspath The bootclasspath (the platform classes) to compile against.
+  /// @param processorInfo The annotation processors to run, if any. Processing only happens if
+  ///   there are processors and at least one compilation unit.
+  /// @param moduleVersion The version to record for any modules declared by the compilation units,
+  ///   as with javac's `--module-version`.
+  /// @param retainDecls Whether to keep the declaration ASTs of the bound classes and their members
+  ///   in the result. If not, they're dropped after binding to save memory, and the result can be
+  ///   used for lowering and dependency analysis, but not for building a `javax.lang.model` (e.g.
+  ///   for doc comments). Declarations are always kept if annotation processors run.
   public record BindingRequest(
       ImmutableList<CompUnit> units,
       ClassPath classpath,
@@ -101,22 +99,20 @@ public final class Binder {
       Optional<String> moduleVersion,
       boolean retainDecls) {
 
-    /**
-     * Returns a {@link Builder}, with no annotation processors, no module version, and declarations
-     * retained.
-     */
+    /// Returns a [Builder], with no annotation processors, no module version, and declarations
+    /// retained.
     public static Builder builder() {
       return new AutoBuilder_Binder_BindingRequest_Builder()
           .processorInfo(ProcessorInfo.empty())
           .retainDecls(true);
     }
 
-    /** Returns a {@link Builder} initialized with the values of this request. */
+    /// Returns a [Builder] initialized with the values of this request.
     public Builder toBuilder() {
       return new AutoBuilder_Binder_BindingRequest_Builder(this);
     }
 
-    /** A {@link BindingRequest} builder. */
+    /// A [BindingRequest] builder.
     @AutoBuilder
     public abstract static class Builder {
       public abstract Builder units(ImmutableList<CompUnit> units);
@@ -135,14 +131,12 @@ public final class Binder {
     }
   }
 
-  /**
-   * Binds symbols and types to the given compilation units, and runs any annotation processors in
-   * the request.
-   *
-   * @throws TurbineError if any errors are reported, including errors reported by annotation
-   *     processors
-   * @throws AnnotationProcessingError if an annotation processor throws an uncaught exception
-   */
+  /// Binds symbols and types to the given compilation units, and runs any annotation processors in
+  /// the request.
+  ///
+  /// @throws TurbineError if any errors are reported, including errors reported by annotation
+  ///   processors
+  /// @throws AnnotationProcessingError if an annotation processor throws an uncaught exception
   public static BindingResult bind(TurbineExecutor executor, BindingRequest request) {
     TurbineLog log = new TurbineLog();
     BindingResult result = bind(executor, log, request);
@@ -150,16 +144,13 @@ public final class Binder {
     return result;
   }
 
-  /**
-   * Binds symbols and types to the given compilation units, and runs any annotation processors in
-   * the request.
-   *
-   * <p>Errors are reported to {@code log} instead of being thrown, and callers must check for them
-   * (e.g. with {@link TurbineLog#maybeThrow}). Errors that prevent binding from continuing are
-   * thrown as a {@link TurbineError}, which also includes the diagnostics already in {@code log},
-   * and uncaught exceptions from annotation processors are thrown as an {@link
-   * AnnotationProcessingError}.
-   */
+  /// Binds symbols and types to the given compilation units, and runs any annotation processors in
+  /// the request.
+  ///
+  /// Errors are reported to `log` instead of being thrown, and callers must check for them (e.g.
+  /// with [TurbineLog#maybeThrow]). Errors that prevent binding from continuing are thrown as a
+  /// [TurbineError], which also includes the diagnostics already in `log`, and uncaught exceptions
+  /// from annotation processors are thrown as an [AnnotationProcessingError].
   public static BindingResult bind(
       TurbineExecutor executor, TurbineLog log, BindingRequest request) {
     try {
@@ -192,15 +183,13 @@ public final class Binder {
     }
   }
 
-  /**
-   * Binds symbols and types to the given compilation units, without running annotation processors.
-   * Used by {@link Processing} for each processing round.
-   *
-   * @param generatedSources sources generated by annotation processors so far, recorded in the
-   *     result
-   * @param generatedClasses classes generated by annotation processors so far, recorded in the
-   *     result
-   */
+  /// Binds symbols and types to the given compilation units, without running annotation processors.
+  /// Used by [Processing] for each processing round.
+  ///
+  /// @param generatedSources sources generated by annotation processors so far, recorded in the
+  ///   result
+  /// @param generatedClasses classes generated by annotation processors so far, recorded in the
+  ///   result
   static BindingResult bind(
       TurbineExecutor executor,
       TurbineLog log,
@@ -303,7 +292,7 @@ public final class Binder {
         Statistics.empty());
   }
 
-  /** Records enclosing declarations of member classes, and group classes by compilation unit. */
+  /// Records enclosing declarations of member classes, and group classes by compilation unit.
   static SimpleEnv<ClassSymbol, SourceBoundClass> bindSourceBoundClasses(
       ImmutableList<PreprocessedCompUnit> units) {
     SimpleEnv.Builder<ClassSymbol, SourceBoundClass> envBuilder = SimpleEnv.builder();
@@ -331,7 +320,7 @@ public final class Binder {
     }
   }
 
-  /** Initializes scopes for compilation unit and package-level lookup. */
+  /// Initializes scopes for compilation unit and package-level lookup.
   private static BindPackagesResult bindPackages(
       TurbineExecutor executor,
       TurbineLog log,
@@ -398,7 +387,7 @@ public final class Binder {
     return new PackageScopes(scope, memberImports);
   }
 
-  /** Binds the type hierarchy (superclasses and interfaces) for all classes in the compilation. */
+  /// Binds the type hierarchy (superclasses and interfaces) for all classes in the compilation.
   private static Env<ClassSymbol, SourceHeaderBoundClass> bindHierarchy(
       TurbineLog log,
       Iterable<ClassSymbol> syms,
@@ -429,9 +418,8 @@ public final class Binder {
     return new SimpleEnv<>(builder.buildOrThrow());
   }
 
-  /**
-   * The result of type binding: the bound classes, and their lookup scopes for constant evaluation.
-   */
+  /// The result of type binding: the bound classes, and their lookup scopes for constant
+  /// evaluation.
   private record BindTypesResult(
       SimpleEnv<ClassSymbol, SourceTypeBoundClass> tenv,
       ImmutableMap<ClassSymbol, ClassScopes> scopes) {}
@@ -549,7 +537,7 @@ public final class Binder {
             }));
   }
 
-  /** Evaluates all constant fields in the compilation. */
+  /// Evaluates all constant fields in the compilation.
   private static SimpleEnv<FieldSymbol, Const.Value> evaluateConstants(
       ImmutableSet<ClassSymbol> syms,
       Env<ClassSymbol, SourceTypeBoundClass> env,
@@ -651,7 +639,7 @@ public final class Binder {
     return field.decl() != null && isConst(field.access(), field.decl(), field.type());
   }
 
-  /** Returns true if a field with the given access, declaration, and type may be a constant. */
+  /// Returns true if a field with the given access, declaration, and type may be a constant.
   static boolean isConst(int access, Tree.VarDecl decl, Type type) {
     if ((access & TurbineFlag.ACC_FINAL) == 0) {
       return false;
@@ -674,14 +662,12 @@ public final class Binder {
     return true;
   }
 
-  /**
-   * Statistics about annotation processing.
-   *
-   * @param processingTime The total elapsed time spent in {@link Processor#init} and {@link
-   *     Processor#process} across all rounds for each annotation processor.
-   * @param processorMetrics Serialized protos containing processor-specific metrics. Currently only
-   *     supported for Dagger.
-   */
+  /// Statistics about annotation processing.
+  ///
+  /// @param processingTime The total elapsed time spent in [Processor#init] and [Processor#process]
+  ///   across all rounds for each annotation processor.
+  /// @param processorMetrics Serialized protos containing processor-specific metrics. Currently
+  ///   only supported for Dagger.
   public record Statistics(
       ImmutableMap<String, Duration> processingTime,
       ImmutableMap<String, byte[]> processorMetrics) {
@@ -697,7 +683,7 @@ public final class Binder {
     }
   }
 
-  /** The result of binding: bound nodes for sources in the compilation, and the classpath. */
+  /// The result of binding: bound nodes for sources in the compilation, and the classpath.
   public static class BindingResult {
     private final ImmutableMap<ClassSymbol, SourceTypeBoundClass> units;
     private final ImmutableMap<ClassSymbol, ClassScopes> scopes;
@@ -730,7 +716,7 @@ public final class Binder {
       this.statistics = statistics;
     }
 
-    /** Bound nodes for sources in the compilation. */
+    /// Bound nodes for sources in the compilation.
     public ImmutableMap<ClassSymbol, SourceTypeBoundClass> units() {
       return units;
     }
@@ -739,12 +725,12 @@ public final class Binder {
       return modules;
     }
 
-    /** The classpath. */
+    /// The classpath.
     public CompoundEnv<ClassSymbol, BytecodeBoundClass> classPathEnv() {
       return classPathEnv;
     }
 
-    /** The combined environment of source and classpath classes (sources take precedence). */
+    /// The combined environment of source and classpath classes (sources take precedence).
     public CompoundEnv<ClassSymbol, TypeBoundClass> env() {
       return env;
     }
@@ -765,17 +751,15 @@ public final class Binder {
       return statistics;
     }
 
-    /**
-     * Resolves a reference to a field in a constant expression, such as an annotation argument or a
-     * field initializer, in the scope of a class declared in source.
-     *
-     * <p>This uses the same rules as constant expression evaluation: fields of the class and its
-     * enclosing classes (including inherited fields), qualified names, and static member imports.
-     *
-     * @param sym the class declared in source that contains the reference
-     * @param name the field reference
-     * @return the resolved field, or {@code null} if the field can't be resolved
-     */
+    /// Resolves a reference to a field in a constant expression, such as an annotation argument or
+    /// a field initializer, in the scope of a class declared in source.
+    ///
+    /// This uses the same rules as constant expression evaluation: fields of the class and its
+    /// enclosing classes (including inherited fields), qualified names, and static member imports.
+    ///
+    /// @param sym the class declared in source that contains the reference
+    /// @param name the field reference
+    /// @return the resolved field, or `null` if the field can't be resolved
     public @Nullable FieldInfo resolveField(ClassSymbol sym, Tree.ConstVarName name) {
       ClassScopes classScopes = requireNonNull(scopes.get(sym), sym.binaryName());
       return ConstEvaluator.resolveField(

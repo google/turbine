@@ -49,7 +49,7 @@ import java.nio.file.Path;
 import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
-/** Constructs a platform {@link ClassPath} from the current JDK's jimage file using jrtfs. */
+/// Constructs a platform [ClassPath] from the current JDK's jimage file using jrtfs.
 public class JimageClassBinder {
 
   static JimageClassBinder create(FileSystem fileSystem) throws IOException {
@@ -69,13 +69,13 @@ public class JimageClassBinder {
     return new JimageClassBinder(packageMap.build(), modules);
   }
 
-  /** Returns a platform classpath for the host JDK's jimage file. */
+  /// Returns a platform classpath for the host JDK's jimage file.
   public static ClassPath bindDefault() throws IOException {
     return JimageClassBinder.create(FileSystems.getFileSystem(URI.create("jrt:/")))
     .new JimageClassPath();
   }
 
-  /** Returns a platform classpath for the given JDK's jimage file. */
+  /// Returns a platform classpath for the given JDK's jimage file.
   public static ClassPath bind(String javaHome) throws IOException {
     if (javaHome.equals(JAVA_HOME.value())) {
       return bindDefault();

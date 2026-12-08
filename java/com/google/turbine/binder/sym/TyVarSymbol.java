@@ -20,7 +20,7 @@ import com.google.errorprone.annotations.Immutable;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/** A type variable symbol. */
+/// A type variable symbol.
 @Immutable
 public class TyVarSymbol implements Symbol {
 
@@ -32,12 +32,12 @@ public class TyVarSymbol implements Symbol {
     this.name = name;
   }
 
-  /** The type variable name. */
+  /// The type variable name.
   public String name() {
     return name;
   }
 
-  /** The class or method that declares this type variable. */
+  /// The class or method that declares this type variable.
   public Symbol owner() {
     return owner;
   }

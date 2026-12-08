@@ -76,7 +76,7 @@ import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeMirror;
 import org.jspecify.annotations.Nullable;
 
-/** An {@link Element} implementation backed by a {@link Symbol}. */
+/// An [Element] implementation backed by a [Symbol].
 @SuppressWarnings("nullness") // TODO(cushon): Address nullness diagnostics.
 public abstract class TurbineElement implements Element {
 
@@ -90,11 +90,9 @@ public abstract class TurbineElement implements Element {
   @Override
   public abstract boolean equals(@Nullable Object obj);
 
-  /**
-   * Lazily computed state for an element. Fields are populated on first use, and a new instance is
-   * created for each annotation processing round (see {@link #elementState}), which implicitly
-   * invalidates everything computed in earlier rounds.
-   */
+  /// Lazily computed state for an element. Fields are populated on first use, and a new instance is
+  /// created for each annotation processing round (see [#elementState]), which implicitly
+  /// invalidates everything computed in earlier rounds.
   static class ElementState {
     final int round;
     @Nullable TypeMirror type;
@@ -166,7 +164,7 @@ public abstract class TurbineElement implements Element {
 
   abstract ImmutableList<AnnoInfo> annos();
 
-  /** A {@link TypeElement} implementation backed by a {@link ClassSymbol}. */
+  /// A [TypeElement] implementation backed by a [ClassSymbol].
   public static class TurbineTypeElement extends TurbineElement implements TypeElement {
 
     private static final class TypeElementState extends ElementState {
@@ -538,7 +536,7 @@ public abstract class TurbineElement implements Element {
     }
   }
 
-  /** A {@link TypeParameterElement} implementation backed by a {@link TyVarSymbol}. */
+  /// A [TypeParameterElement] implementation backed by a [TyVarSymbol].
   public static class TurbineTypeParameterElement extends TurbineElement
       implements TypeParameterElement {
 
@@ -649,7 +647,7 @@ public abstract class TurbineElement implements Element {
     }
   }
 
-  /** An {@link ExecutableElement} implementation backed by a {@link MethodSymbol}. */
+  /// An [ExecutableElement] implementation backed by a [MethodSymbol].
   public static class TurbineExecutableElement extends TurbineElement implements ExecutableElement {
 
     private static final class ExecutableElementState extends ElementState {
@@ -850,7 +848,7 @@ public abstract class TurbineElement implements Element {
     }
   }
 
-  /** An {@link VariableElement} implementation backed by a {@link FieldSymbol}. */
+  /// An [VariableElement] implementation backed by a [FieldSymbol].
   public static class TurbineFieldElement extends TurbineElement implements VariableElement {
 
     private static final class FieldElementState extends ElementState {
@@ -1014,7 +1012,7 @@ public abstract class TurbineElement implements Element {
     return Sets.immutableEnumSet(modifiers);
   }
 
-  /** A {@link PackageElement} implementation backed by a {@link PackageSymbol}. */
+  /// A [PackageElement] implementation backed by a [PackageSymbol].
   public static class TurbinePackageElement extends TurbineElement implements PackageElement {
 
     private static final class PackageElementState extends ElementState {
@@ -1139,7 +1137,7 @@ public abstract class TurbineElement implements Element {
     }
   }
 
-  /** A {@link VariableElement} implementation backed by a {@link ParamSymbol}. */
+  /// A [VariableElement] implementation backed by a [ParamSymbol].
   public static class TurbineParameterElement extends TurbineElement implements VariableElement {
 
     private static final class ParameterElementState extends ElementState {
@@ -1253,7 +1251,7 @@ public abstract class TurbineElement implements Element {
     }
   }
 
-  /** A {@link VariableElement} implementation for a record info. */
+  /// A [VariableElement] implementation for a record info.
   public static class TurbineRecordComponentElement extends TurbineElement
       implements RecordComponentElement {
 

@@ -28,7 +28,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import javax.tools.Diagnostic;
 
-/** A log that collects diagnostics. */
+/// A log that collects diagnostics.
 public class TurbineLog {
 
   private final Object lock = new Object();
@@ -70,13 +70,11 @@ public class TurbineLog {
     }
   }
 
-  /**
-   * Returns true if a non-deferrable error was raised during annotation processing, i.e. an error
-   * reported by an annotation processor.
-   *
-   * <p>Errors reported by turbine (e.g. missing symbols) are non-fatal, since they may be fixed by
-   * code generated in later processing rounds.
-   */
+  /// Returns true if a non-deferrable error was raised during annotation processing, i.e. an error
+  /// reported by an annotation processor.
+  ///
+  /// Errors reported by turbine (e.g. missing symbols) are non-fatal, since they may be fixed by
+  /// code generated in later processing rounds.
   public boolean errorRaised() {
     synchronized (lock) {
       for (TurbineDiagnostic error : diagnostics) {
@@ -88,14 +86,14 @@ public class TurbineLog {
     }
   }
 
-  /** Reset the log between annotation processing rounds. */
+  /// Reset the log between annotation processing rounds.
   public void clear() {
     synchronized (lock) {
       diagnostics.removeIf(TurbineDiagnostic::isError);
     }
   }
 
-  /** Reports an annotation processing diagnostic with no position information. */
+  /// Reports an annotation processing diagnostic with no position information.
   public void diagnostic(Diagnostic.Kind severity, String message) {
     add(TurbineDiagnostic.format(severity, ErrorKind.PROC, message));
   }
@@ -106,7 +104,7 @@ public class TurbineLog {
     }
   }
 
-  /** Adds all diagnostics reported to {@code other}, in the order they were reported. */
+  /// Adds all diagnostics reported to `other`, in the order they were reported.
   public void addAll(TurbineLog other) {
     ImmutableList<TurbineDiagnostic> toAdd;
     synchronized (other.lock) {
@@ -117,7 +115,7 @@ public class TurbineLog {
     }
   }
 
-  /** A log for a specific source file. */
+  /// A log for a specific source file.
   public class TurbineLogWithSource {
 
     private final SourceFile source;

@@ -59,7 +59,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/** Binding pass to evaluate constant expressions. */
+/// Binding pass to evaluate constant expressions.
 public class ConstBinder {
 
   private final Env<FieldSymbol, Value> constantEnv;
@@ -70,11 +70,9 @@ public class ConstBinder {
   private final ConstEvaluator constEvaluator;
   private final TurbineLogWithSource log;
 
-  /**
-   * Whether to keep field and method declarations. If not, the const field initializers and
-   * annotation element defaults retained by {@link TypeBinder} are dropped once they have been
-   * evaluated.
-   */
+  /// Whether to keep field and method declarations. If not, the const field initializers and
+  /// annotation element defaults retained by [TypeBinder] are dropped once they have been
+  /// evaluated.
   private final boolean retainDecls;
 
   ConstBinder(

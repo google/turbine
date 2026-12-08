@@ -19,28 +19,26 @@ package com.google.turbine.parse;
 import com.google.turbine.diag.SourceFile;
 import com.google.turbine.model.TurbineJavadoc;
 
-/** A Java lexer. */
+/// A Java lexer.
 public interface Lexer {
-  /** Returns the next token in the input stream, or {@code EOF}. */
+  /// Returns the next token in the input stream, or `EOF`.
   Token next();
 
-  /** Returns the string value of the current literal or identifier token. */
+  /// Returns the string value of the current literal or identifier token.
   String stringValue();
 
-  /** Returns the current position in the input. */
+  /// Returns the current position in the input.
   int position();
 
-  /** Returns the source file for diagnostics. */
+  /// Returns the source file for diagnostics.
   SourceFile source();
 
-  /** Returns a saved javadoc comment. */
+  /// Returns a saved javadoc comment.
   TurbineJavadoc javadoc();
 
-  /**
-   * Attempts to skip the rest of a balanced {@code { ... }} block without tokenizing it. The
-   * opening brace must be the current token. Returns {@code true} on success, or {@code false} if
-   * the caller should skip the block token by token.
-   */
+  /// Attempts to skip the rest of a balanced `{ ... }` block without tokenizing it. The opening
+  /// brace must be the current token. Returns `true` on success, or `false` if the caller should
+  /// skip the block token by token.
   default boolean skipBalancedBlock() {
     return false;
   }

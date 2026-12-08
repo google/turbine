@@ -21,7 +21,7 @@ import static java.util.Objects.requireNonNull;
 import javax.lang.model.element.Name;
 import org.jspecify.annotations.Nullable;
 
-/** An implementation of {@link Name} backed by a {@link CharSequence}. */
+/// An implementation of [Name] backed by a [CharSequence].
 public class TurbineName implements Name {
 
   private final String name;

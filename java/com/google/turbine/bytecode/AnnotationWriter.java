@@ -37,7 +37,7 @@ import com.google.turbine.model.Const;
 import com.google.turbine.model.Const.Value;
 import java.util.Map;
 
-/** Writes an {@link AnnotationInfo} to a class file. */
+/// Writes an [AnnotationInfo] to a class file.
 public class AnnotationWriter {
 
   final ConstantPool pool;

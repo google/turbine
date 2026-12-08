@@ -124,10 +124,8 @@ public class TopLevelIndexTest {
         .isSameInstanceAs(index.lookupPackage(ImmutableList.of("java", "util")));
   }
 
-  /**
-   * Classes in JARs are grouped by package, and the builder caches the previous package to avoid
-   * re-descending the tree for each class. {@code packageLookups} counts the descents.
-   */
+  /// Classes in JARs are grouped by package, and the builder caches the previous package to avoid
+  /// re-descending the tree for each class. `packageLookups` counts the descents.
   @Test
   public void packageCache_consecutiveClassesInSamePackage() {
     assertThat(packageLookups("java/util/Map", "java/util/List", "java/util/Set")).isEqualTo(1);

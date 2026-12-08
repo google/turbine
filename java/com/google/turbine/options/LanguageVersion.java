@@ -20,15 +20,13 @@ import com.google.auto.value.AutoBuilder;
 import java.util.OptionalInt;
 import javax.lang.model.SourceVersion;
 
-/**
- * The language version being compiled, corresponding to javac's {@code -source}, {@code -target},
- * and {@code --release} flags.
- *
- * @param source The source version.
- * @param target The target version.
- * @param release The release version. If set, system APIs will be resolved from the host JDK's
- *     ct.sym instead of using the provided {@code --bootclasspath}.
- */
+/// The language version being compiled, corresponding to javac's `-source`, `-target`, and
+/// `--release` flags.
+///
+/// @param source The source version.
+/// @param target The target version.
+/// @param release The release version. If set, system APIs will be resolved from the host JDK's
+///   ct.sym instead of using the provided `--bootclasspath`.
 public record LanguageVersion(int source, int target, OptionalInt release, boolean preview) {
 
   private static final int MIN_TARGET_VERSION = 8;
@@ -38,25 +36,23 @@ public record LanguageVersion(int source, int target, OptionalInt release, boole
     target = Math.max(target, MIN_TARGET_VERSION);
   }
 
-  /** The class file major version corresponding to the {@link #target}. */
+  /// The class file major version corresponding to the [#target].
   public int majorVersion() {
     return target() + 44;
   }
 
-  /**
-   * Returns true if ACC_STRICT should be emitted on methods. For Java ≥ 17 (after JEP 306), FP is
-   * always strict, and the ACC_STRICT flag is never emitted
-   */
+  /// Returns true if ACC_STRICT should be emitted on methods. For Java ≥ 17 (after JEP 306), FP is
+  /// always strict, and the ACC_STRICT flag is never emitted
   public boolean emitStrictfp() {
     return target() < 17;
   }
 
-  /** Returns true if sealed classes are supported (Java 17+, JEP 409). */
+  /// Returns true if sealed classes are supported (Java 17+, JEP 409).
   public boolean supportsSealedClasses() {
     return target() >= 17;
   }
 
-  /** Returns true if nestmates are supported (Java 11+, JEP 181). */
+  /// Returns true if nestmates are supported (Java 11+, JEP 181).
   public boolean emitNests() {
     return target() >= 11;
   }
@@ -69,7 +65,7 @@ public record LanguageVersion(int source, int target, OptionalInt release, boole
     }
   }
 
-  /** The default language version. Currently Java 8. */
+  /// The default language version. Currently Java 8.
   public static LanguageVersion createDefault() {
     return builder().source(DEFAULT).target(DEFAULT).build();
   }

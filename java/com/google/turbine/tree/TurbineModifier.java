@@ -20,11 +20,9 @@ import static java.util.Locale.ENGLISH;
 
 import com.google.turbine.model.TurbineFlag;
 
-/**
- * Modifiers.
- *
- * <p>See JLS 8.1.1, 8.3.1, 8.4.3, 8.8.3, and 9.1.1.
- */
+/// Modifiers.
+///
+/// See JLS 8.1.1, 8.3.1, 8.4.3, 8.8.3, and 9.1.1.
 public enum TurbineModifier {
   PRIVATE(TurbineFlag.ACC_PRIVATE),
   PROTECTED(TurbineFlag.ACC_PROTECTED),

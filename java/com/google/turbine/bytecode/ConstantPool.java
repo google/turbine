@@ -27,10 +27,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** A constant pool builder, used when writing class files. */
+/// A constant pool builder, used when writing class files.
 public class ConstantPool {
 
-  /** The next available constant pool entry. */
+  /// The next available constant pool entry.
   int nextEntry = 1;
 
   private final Map<String, Integer> utf8Pool = new HashMap<>();
@@ -45,12 +45,12 @@ public class ConstantPool {
 
   private final List<Entry> constants = new ArrayList<>();
 
-  /** The ordered list of constant pool entries. */
+  /// The ordered list of constant pool entries.
   public ImmutableList<Entry> constants() {
     return ImmutableList.copyOf(constants);
   }
 
-  /** The number of constant pool entries the given kind takes up. */
+  /// The number of constant pool entries the given kind takes up.
   private static int width(Kind kind) {
     return switch (kind) {
       case CLASS_INFO, STRING, INTEGER, UTF8, FLOAT, MODULE, PACKAGE -> 1;
@@ -61,7 +61,7 @@ public class ConstantPool {
     };
   }
 
-  /** A constant pool entry. */
+  /// A constant pool entry.
   static class Entry {
     private final Kind kind;
     private final Value value;
@@ -71,18 +71,18 @@ public class ConstantPool {
       this.value = value;
     }
 
-    /** The entry kind. */
+    /// The entry kind.
     public Kind kind() {
       return kind;
     }
 
-    /** The entry's value. */
+    /// The entry's value.
     public Value value() {
       return value;
     }
   }
 
-  /** Adds a CONSTANT_Class_info entry to the pool. */
+  /// Adds a CONSTANT_Class_info entry to the pool.
   int classInfo(String value) {
     Objects.requireNonNull(value);
     int utf8 = utf8(value);
@@ -94,7 +94,7 @@ public class ConstantPool {
     return index;
   }
 
-  /** Adds a CONSTANT_Utf8_info entry to the pool. */
+  /// Adds a CONSTANT_Utf8_info entry to the pool.
   int utf8(String value) {
     Objects.requireNonNull(value);
     if (utf8Pool.containsKey(value)) {
@@ -152,7 +152,7 @@ public class ConstantPool {
     return index;
   }
 
-  /** Adds a CONSTANT_Module_info entry to the pool. */
+  /// Adds a CONSTANT_Module_info entry to the pool.
   int moduleInfo(String value) {
     Objects.requireNonNull(value);
     int utf8 = utf8(value);
@@ -164,7 +164,7 @@ public class ConstantPool {
     return index;
   }
 
-  /** Adds a CONSTANT_Package_info entry to the pool. */
+  /// Adds a CONSTANT_Package_info entry to the pool.
   int packageInfo(String value) {
     Objects.requireNonNull(value);
     int utf8 = utf8(value);
@@ -186,7 +186,7 @@ public class ConstantPool {
     return entry;
   }
 
-  /** Constant pool entry kinds. */
+  /// Constant pool entry kinds.
   enum Kind {
     CLASS_INFO(7),
     STRING(8),
@@ -204,7 +204,7 @@ public class ConstantPool {
       this.tag = (short) tag;
     }
 
-    /** The JVMS Table 4.4-A tag. */
+    /// The JVMS Table 4.4-A tag.
     public short tag() {
       return tag;
     }

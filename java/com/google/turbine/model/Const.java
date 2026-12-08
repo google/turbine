@@ -23,10 +23,8 @@ import javax.lang.model.element.AnnotationValue;
 import javax.lang.model.element.AnnotationValueVisitor;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Compile-time constant expressions, including literals of primitive or String type, class
- * literals, enum constants, and annotation literals.
- */
+/// Compile-time constant expressions, including literals of primitive or String type, class
+/// literals, enum constants, and annotation literals.
 public abstract class Const {
 
   @Override
@@ -38,10 +36,10 @@ public abstract class Const {
   @Override
   public abstract String toString();
 
-  /** The constant kind. */
+  /// The constant kind.
   public abstract Kind kind();
 
-  /** A constant kind. */
+  /// A constant kind.
   public enum Kind {
     ARRAY,
     PRIMITIVE,
@@ -50,14 +48,14 @@ public abstract class Const {
     ANNOTATION
   }
 
-  /** An invalid constant cast. */
+  /// An invalid constant cast.
   public static class ConstCastError extends RuntimeException {
     public ConstCastError(TurbineConstantTypeKind type, TurbineConstantTypeKind target) {
       super(String.format("%s cannot be converted to %s", type, target));
     }
   }
 
-  /** Subtypes of {@link Const} for primitive and String literals. */
+  /// Subtypes of [Const] for primitive and String literals.
   public abstract static class Value extends Const implements AnnotationValue {
     public abstract TurbineConstantTypeKind constantTypeKind();
 
@@ -67,7 +65,7 @@ public abstract class Const {
     }
   }
 
-  /** A boolean literal value. */
+  /// A boolean literal value.
   public static class BooleanValue extends Value {
     private final boolean value;
 
@@ -110,7 +108,7 @@ public abstract class Const {
     }
   }
 
-  /** An int literal value. */
+  /// An int literal value.
   public static class IntValue extends Value {
 
     private final int value;
@@ -154,7 +152,7 @@ public abstract class Const {
     }
   }
 
-  /** A long literal value. */
+  /// A long literal value.
   public static class LongValue extends Value {
     private final long value;
 
@@ -197,7 +195,7 @@ public abstract class Const {
     }
   }
 
-  /** A char literal value. */
+  /// A char literal value.
   public static class CharValue extends Value {
     private final char value;
 
@@ -240,7 +238,7 @@ public abstract class Const {
     }
   }
 
-  /** A float literal value. */
+  /// A float literal value.
   public static class FloatValue extends Value {
     private final float value;
 
@@ -286,7 +284,7 @@ public abstract class Const {
     }
   }
 
-  /** A double literal value. */
+  /// A double literal value.
   public static class DoubleValue extends Value {
     private final double value;
 
@@ -338,7 +336,7 @@ public abstract class Const {
     }
   }
 
-  /** A String literal value. */
+  /// A String literal value.
   public static class StringValue extends Value {
     private final String value;
 
@@ -381,7 +379,7 @@ public abstract class Const {
     }
   }
 
-  /** A short literal value. */
+  /// A short literal value.
   public static class ShortValue extends Value {
     private final short value;
 
@@ -424,7 +422,7 @@ public abstract class Const {
     }
   }
 
-  /** A byte literal value. */
+  /// A byte literal value.
   public static class ByteValue extends Value {
 
     private final byte value;
@@ -468,7 +466,7 @@ public abstract class Const {
     }
   }
 
-  /** A constant array literal (e.g. in an annotation). */
+  /// A constant array literal (e.g. in an annotation).
   public static class ArrayInitValue extends Const {
 
     private final ImmutableList<Const> elements;

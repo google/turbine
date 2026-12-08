@@ -69,10 +69,8 @@ public class TurbineAnnotationMirrorTest {
     return values(a.getElementValues());
   }
 
-  /**
-   * Returns a map from the name of annotation elements to their values, see also {@link
-   * #getValue(AnnotationValue)}.
-   */
+  /// Returns a map from the name of annotation elements to their values, see also
+  /// [#getValue(AnnotationValue)].
   private ImmutableMap<String, Object> values(
       Map<? extends ExecutableElement, ? extends AnnotationValue> values) {
     return values.entrySet().stream()
@@ -81,10 +79,8 @@ public class TurbineAnnotationMirrorTest {
                 e -> e.getKey().getSimpleName().toString(), e -> getValue(e.getValue())));
   }
 
-  /**
-   * Returns the given annotation value as an Object (for primitives), or a list (for arrays), or
-   * strings (for compound annotations, enums, and class literals).
-   */
+  /// Returns the given annotation value as an Object (for primitives), or a list (for arrays), or
+  /// strings (for compound annotations, enums, and class literals).
   static Object getValue(AnnotationValue value) {
     return value.accept(
         new AbstractAnnotationValueVisitor8<Object, Void>() {

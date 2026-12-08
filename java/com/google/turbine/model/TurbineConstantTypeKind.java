@@ -16,7 +16,7 @@
 
 package com.google.turbine.model;
 
-/** A type of a compile-time constant expression literal. */
+/// A type of a compile-time constant expression literal.
 public enum TurbineConstantTypeKind {
   CHAR("char"),
   SHORT("short"),

@@ -20,31 +20,27 @@ import com.google.common.base.Splitter;
 import com.google.common.collect.ImmutableList;
 import org.jspecify.annotations.Nullable;
 
-/**
- * An index of canonical type names.
- *
- * <p>Used to resolve top-level qualified type names in the classpath, and the sources being
- * compiled. Also provides lookup scopes for individual packages.
- *
- * <p>Only top-level classes are stored. Nested type names can't usually be assumed to be canonical
- * (the qualifier may inherited the named type, rather than declaring it directly), so nested types
- * are resolved separately with appropriate handling of non-canonical names. For bytecode we may end
- * up storing desugared nested classes (e.g. {@code Map$Entry}), but we can't tell until the class
- * file has been read and we have access to the InnerClasses attribtue.
- */
+/// An index of canonical type names.
+///
+/// Used to resolve top-level qualified type names in the classpath, and the sources being compiled.
+/// Also provides lookup scopes for individual packages.
+///
+/// Only top-level classes are stored. Nested type names can't usually be assumed to be canonical
+/// (the qualifier may inherited the named type, rather than declaring it directly), so nested types
+/// are resolved separately with appropriate handling of non-canonical names. For bytecode we may
+/// end up storing desugared nested classes (e.g. `Map$Entry`), but we can't tell until the class
+/// file has been read and we have access to the InnerClasses attribtue.
 public interface TopLevelIndex {
 
-  /** Returns a scope to look up top-level qualified type names. */
+  /// Returns a scope to look up top-level qualified type names.
   Scope scope();
 
-  /** Returns a scope to look up members of the given package. */
+  /// Returns a scope to look up members of the given package.
   @Nullable PackageScope lookupPackage(Iterable<String> packagename);
 
-  /**
-   * Returns a scope to look up members of the given package.
-   *
-   * @param packageName the binary ({@code '/'}-delimited) package name
-   */
+  /// Returns a scope to look up members of the given package.
+  ///
+  /// @param packageName the binary (`'/'`-delimited) package name
   public default @Nullable PackageScope lookupPackage(String packageName) {
     return lookupPackage(
         packageName.isEmpty() ? ImmutableList.of() : Splitter.on('/').split(packageName));

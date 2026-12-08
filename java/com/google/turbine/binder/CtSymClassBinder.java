@@ -40,7 +40,7 @@ import java.util.HashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/** Constructs a platform {@link ClassPath} from the current JDK's ct.sym file. */
+/// Constructs a platform [ClassPath] from the current JDK's ct.sym file.
 public final class CtSymClassBinder {
 
   public static @Nullable ClassPath bind(int version) throws IOException {

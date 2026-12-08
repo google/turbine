@@ -16,7 +16,7 @@
 
 package com.google.turbine.model;
 
-/** Program locations where an annotation may appear. */
+/// Program locations where an annotation may appear.
 public enum TurbineElementType {
   ANNOTATION_TYPE,
   CONSTRUCTOR,

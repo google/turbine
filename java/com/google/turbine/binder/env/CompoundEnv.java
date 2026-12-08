@@ -21,7 +21,7 @@ import static java.util.Objects.requireNonNull;
 import com.google.turbine.binder.sym.Symbol;
 import org.jspecify.annotations.Nullable;
 
-/** An {@link Env} that chains two existing envs together. */
+/// An [Env] that chains two existing envs together.
 public class CompoundEnv<S extends Symbol, V> implements Env<S, V> {
 
   private final @Nullable Env<S, ? extends V> base;
@@ -41,12 +41,12 @@ public class CompoundEnv<S extends Symbol, V> implements Env<S, V> {
     return base != null ? base.get(sym) : null;
   }
 
-  /** A chainable compound env with a single entry. */
+  /// A chainable compound env with a single entry.
   public static <S extends Symbol, V> CompoundEnv<S, V> of(Env<S, ? extends V> env) {
     return new CompoundEnv<>(null, env);
   }
 
-  /** Adds an env to the chain. */
+  /// Adds an env to the chain.
   public CompoundEnv<S, V> append(Env<S, ? extends V> env) {
     return new CompoundEnv<>(this, env);
   }

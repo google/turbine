@@ -26,12 +26,12 @@ import com.google.turbine.model.Const.StringValue;
 import com.google.turbine.model.Const.Value;
 import java.util.List;
 
-/** Class file writing. */
+/// Class file writing.
 public final class ClassWriter {
 
   private static final int MAGIC = 0xcafebabe;
 
-  /** Writes a {@link ClassFile} to bytecode. */
+  /// Writes a [ClassFile] to bytecode.
   public static byte[] writeClass(ClassFile classfile) {
     ConstantPool pool = new ConstantPool();
     ByteArrayDataOutput output = ByteStreams.newDataOutput();

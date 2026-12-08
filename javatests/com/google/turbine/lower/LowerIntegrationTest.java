@@ -48,10 +48,8 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 
-/**
- * A test that compiles inputs with turbine, and asserts that the output matches the golden
- * `.expected` file.
- */
+/// A test that compiles inputs with turbine, and asserts that the output matches the golden
+/// `.expected` file.
 @RunWith(TestParameterInjector.class)
 public class LowerIntegrationTest {
 
@@ -91,10 +89,8 @@ public class LowerIntegrationTest {
                 IntegrationTestSupport.removeUnsupportedAttributes(actual)));
   }
 
-  /**
-   * Asserts that trimming the in-memory class files during lowering is equivalent to trimming the
-   * class files after reading them back from bytecode.
-   */
+  /// Asserts that trimming the in-memory class files during lowering is equivalent to trimming the
+  /// class files after reading them back from bytecode.
   @Test
   public void trimmedBytes(@TestParameter(valuesProvider = TestCaseProvider.class) TestInput input)
       throws Exception {

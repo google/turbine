@@ -46,26 +46,24 @@ import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Canonicalizes qualified type names so qualifiers are always the declaring class of the qualified
- * type.
- *
- * <p>For example, given:
- *
- * <pre>{@code
- * class A<T> {
- *   class Inner {}
- * }
- * class B extends A<String> {
- *   Inner i;
- * }
- * }</pre>
- *
- * <p>The canonical name of the type of {@code B.i} is {@code A<String>.Inner}, not {@code B.Inner}.
- */
+/// Canonicalizes qualified type names so qualifiers are always the declaring class of the qualified
+/// type.
+///
+/// For example, given:
+///
+/// ```
+/// class A<T> {
+///   class Inner {}
+/// }
+/// class B extends A<String> {
+///   Inner i;
+/// }
+/// ```
+///
+/// The canonical name of the type of `B.i` is `A<String>.Inner`, not `B.Inner`.
 public class Canonicalize {
 
-  /** Canonicalizes the given type. */
+  /// Canonicalizes the given type.
   public static Type canonicalize(
       TurbineLogWithSource log,
       int position,
@@ -75,7 +73,7 @@ public class Canonicalize {
     return new Canonicalize(log, position, env).canonicalize(sym, type);
   }
 
-  /** Canonicalize a qualified class type, excluding type arguments. */
+  /// Canonicalize a qualified class type, excluding type arguments.
   public static ClassTy canonicalizeClassTy(
       TurbineLogWithSource log,
       int position,
@@ -137,9 +135,7 @@ public class Canonicalize {
     return canon;
   }
 
-  /**
-   * Qualified type names cannot be partially raw; if any elements are raw erase the entire type.
-   */
+  /// Qualified type names cannot be partially raw; if any elements are raw erase the entire type.
   private boolean isRaw(ClassTy ty) {
     for (ClassTy.SimpleClassTy s : ty.classes().reverse()) {
       TypeBoundClass info = getInfo(s.sym());
@@ -156,7 +152,7 @@ public class Canonicalize {
     return false;
   }
 
-  /** Given a base symbol to canonicalize, find any implicit enclosing instances. */
+  /// Given a base symbol to canonicalize, find any implicit enclosing instances.
   private Collection<ClassTy.SimpleClassTy> lexicalBase(
       ClassSymbol first, @Nullable ClassSymbol owner) {
     TypeBoundClass firstInfo = getInfo(first);
@@ -217,10 +213,8 @@ public class Canonicalize {
     return false;
   }
 
-  /**
-   * Adds a simple class type to an existing canonical base class type, and canonicalizes the
-   * result.
-   */
+  /// Adds a simple class type to an existing canonical base class type, and canonicalizes the
+  /// result.
   private ClassTy canonOne(ClassTy base, SimpleClassTy ty) {
     // if the class is static, it has a trivial canonical qualifier with no type arguments
     TypeBoundClass tyInfo = getInfo(ty.sym());
@@ -269,7 +263,7 @@ public class Canonicalize {
     return ClassTy.create(simples.build());
   }
 
-  /** Add the type arguments of a simple class type to a type mapping. */
+  /// Add the type arguments of a simple class type to a type mapping.
   private void addInstantiation(Map<TyVarSymbol, Type> mapping, ClassTy.SimpleClassTy simpleType) {
     TypeBoundClass info = getInfo(simpleType.sym());
     if (info == null) {
@@ -303,7 +297,7 @@ public class Canonicalize {
     }
   }
 
-  /** Instantiate a simple class type for the given symbol, and with the given type mapping. */
+  /// Instantiate a simple class type for the given symbol, and with the given type mapping.
   private ClassTy.SimpleClassTy instantiate(
       Map<TyVarSymbol, Type> mapping, ClassSymbol classSymbol) {
     TypeBoundClass info = getInfo(classSymbol);
@@ -328,7 +322,7 @@ public class Canonicalize {
         classSymbol, ImmutableList.copyOf(args), ImmutableList.of());
   }
 
-  /** Instantiates a type argument using the given mapping. */
+  /// Instantiates a type argument using the given mapping.
   private static @Nullable Type instantiate(Map<TyVarSymbol, Type> mapping, Type type) {
     if (type == null) {
       return null;
@@ -376,10 +370,8 @@ public class Canonicalize {
     return ClassTy.create(simples.build());
   }
 
-  /**
-   * Returns the type variable symbol for a concrete type argument whose type is a type variable
-   * reference, or else {@code null}.
-   */
+  /// Returns the type variable symbol for a concrete type argument whose type is a type variable
+  /// reference, or else `null`.
   private static @Nullable TyVarSymbol tyVarSym(Type type) {
     if (type.tyKind() == TyKind.TY_VAR) {
       return ((TyVar) type).sym();

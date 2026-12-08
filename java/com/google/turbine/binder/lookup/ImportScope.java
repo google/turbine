@@ -20,27 +20,23 @@ import com.google.turbine.binder.sym.ClassSymbol;
 import com.google.turbine.tree.Tree;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A scope for imports. Non-canonical imports depend on hierarchy analysis, so to break the cycle we
- * defer non-canonical resolution to a {@link ResolveFunction} that is provided once hierarchy
- * analysis is underway.
- */
+/// A scope for imports. Non-canonical imports depend on hierarchy analysis, so to break the cycle
+/// we defer non-canonical resolution to a [ResolveFunction] that is provided once hierarchy
+/// analysis is underway.
 public interface ImportScope {
 
-  /**
-   * A function that performs non-canonical resolution, see {@link
-   * com.google.turbine.binder.Resolve#resolve}.
-   */
+  /// A function that performs non-canonical resolution, see
+  /// [com.google.turbine.binder.Resolve#resolve].
   interface ResolveFunction {
     @Nullable ClassSymbol resolveOne(ClassSymbol base, Tree.Ident name);
 
     boolean visible(ClassSymbol sym);
   }
 
-  /** See {@link Scope#lookup(LookupKey)}. */
+  /// See [Scope#lookup(LookupKey)].
   @Nullable LookupResult lookup(LookupKey lookupKey, ResolveFunction resolve);
 
-  /** Adds a scope to the chain, in the manner of {@link CompoundScope#append(Scope)}. */
+  /// Adds a scope to the chain, in the manner of [CompoundScope#append(Scope)].
   default ImportScope append(ImportScope next) {
     return new ImportScope() {
       @Override
@@ -54,11 +50,9 @@ public interface ImportScope {
     };
   }
 
-  /**
-   * Creates a trivial {@link ImportScope} from a {@link Scope}, which ignores the provided {@link
-   * ResolveFunction} and calls the underlying scope's lookup method. Used to chain {@link Scope}s
-   * and {@link ImportScope}s together.
-   */
+  /// Creates a trivial [ImportScope] from a [Scope], which ignores the provided [ResolveFunction]
+  /// and calls the underlying scope's lookup method. Used to chain [Scope]s and [ImportScope]s
+  /// together.
   static ImportScope fromScope(Scope scope) {
     return new ImportScope() {
       @Override
@@ -68,7 +62,7 @@ public interface ImportScope {
     };
   }
 
-  /** Partially applies the given {@link ResolveFunction} to this {@link ImportScope}. */
+  /// Partially applies the given [ResolveFunction] to this [ImportScope].
   default CompoundScope toScope(ResolveFunction resolve) {
     return CompoundScope.base(
         new Scope() {

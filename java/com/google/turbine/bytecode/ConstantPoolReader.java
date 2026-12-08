@@ -19,7 +19,7 @@ package com.google.turbine.bytecode;
 import com.google.common.io.ByteArrayDataInput;
 import com.google.turbine.model.Const;
 
-/** A JVMS §4.4 constant pool reader. */
+/// A JVMS §4.4 constant pool reader.
 public class ConstantPoolReader {
 
   // JVMS table 4.3
@@ -41,10 +41,10 @@ public class ConstantPoolReader {
   static final int CONSTANT_MODULE = 19;
   static final int CONSTANT_PACKAGE = 20;
 
-  /** A table that maps constant pool entries to byte offsets in {@link #byteReader}. */
+  /// A table that maps constant pool entries to byte offsets in [#byteReader].
   private final int[] constantPool;
 
-  /** The constant pool data. */
+  /// The constant pool data.
   private final ByteReader byteReader;
 
   private ConstantPoolReader(int[] constantPool, ByteReader byteReader) {
@@ -52,10 +52,8 @@ public class ConstantPoolReader {
     this.byteReader = byteReader;
   }
 
-  /**
-   * Skips over all constant pool entries, saving the byte offset of each index so it can be read
-   * later if it's needed.
-   */
+  /// Skips over all constant pool entries, saving the byte offset of each index so it can be read
+  /// later if it's needed.
   public static ConstantPoolReader readConstantPool(ByteReader reader) {
     int constantPoolCount = reader.u2();
     int[] constantPool = new int[constantPoolCount - 1];
@@ -66,7 +64,7 @@ public class ConstantPoolReader {
     return new ConstantPoolReader(constantPool, reader);
   }
 
-  /** Skips over the data for a single constant pool entry and returns the size of the entry. */
+  /// Skips over the data for a single constant pool entry and returns the size of the entry.
   private static int skipConstantPool(ByteReader reader) {
     int tag = reader.u1();
     return switch (tag) {
@@ -107,7 +105,7 @@ public class ConstantPoolReader {
     };
   }
 
-  /** Reads the CONSTANT_Class_info at the given index. */
+  /// Reads the CONSTANT_Class_info at the given index.
   public String classInfo(int index) {
     int pos = constantPool[index - 1];
     int tag = byteReader.u1At(pos);
@@ -117,7 +115,7 @@ public class ConstantPoolReader {
     return utf8(byteReader.u2At(pos + 1));
   }
 
-  /** Reads the CONSTANT_Utf8_info at the given index. */
+  /// Reads the CONSTANT_Utf8_info at the given index.
   public String utf8(int index) {
     int pos = constantPool[index - 1];
     int tag = byteReader.u1At(pos);
@@ -127,7 +125,7 @@ public class ConstantPoolReader {
     return byteReader.utf8At(pos + 1);
   }
 
-  /** Reads the CONSTANT_Module_info at the given index. */
+  /// Reads the CONSTANT_Module_info at the given index.
   public String moduleInfo(int index) {
     ByteArrayDataInput reader = byteReader.seek(constantPool[index - 1]);
     byte tag = reader.readByte();
@@ -138,7 +136,7 @@ public class ConstantPoolReader {
     return utf8(nameIndex);
   }
 
-  /** Reads the CONSTANT_Package_info at the given index. */
+  /// Reads the CONSTANT_Package_info at the given index.
   public String packageInfo(int index) {
     ByteArrayDataInput reader = byteReader.seek(constantPool[index - 1]);
     byte tag = reader.readByte();
@@ -149,10 +147,8 @@ public class ConstantPoolReader {
     return utf8(nameIndex);
   }
 
-  /**
-   * Reads a constant value at the given index, which must be one of CONSTANT_String_info,
-   * CONSTANT_Integer_info, CONSTANT_Float_info, CONSTANT_Long_info, or CONSTANT_Double_info.
-   */
+  /// Reads a constant value at the given index, which must be one of CONSTANT_String_info,
+  /// CONSTANT_Integer_info, CONSTANT_Float_info, CONSTANT_Long_info, or CONSTANT_Double_info.
   Const.Value constant(int index) {
     ByteArrayDataInput reader = byteReader.seek(constantPool[index - 1]);
     byte tag = reader.readByte();

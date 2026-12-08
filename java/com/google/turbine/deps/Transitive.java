@@ -36,22 +36,18 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Collects the minimal compile-time API for symbols in the supertype closure of compiled classes.
- * This allows header compilations to be performed against a classpath containing only direct
- * dependencies and no transitive dependencies.
- */
+/// Collects the minimal compile-time API for symbols in the supertype closure of compiled classes.
+/// This allows header compilations to be performed against a classpath containing only direct
+/// dependencies and no transitive dependencies.
 public final class Transitive {
 
-  /**
-   * Returns trimmed copies of the classpath classes in the supertype closure of {@code classes},
-   * keyed by binary name.
-   *
-   * @param classes the classes in the compilation that are written to the output, see {@link
-   *     com.google.turbine.lower.Lower.Lowered#classes}. Private member classes that are omitted
-   *     from the output can't be referenced by downstream compilations, so their supertypes don't
-   *     need to be repackaged.
-   */
+  /// Returns trimmed copies of the classpath classes in the supertype closure of `classes`, keyed
+  /// by binary name.
+  ///
+  /// @param classes the classes in the compilation that are written to the output, see
+  ///   [com.google.turbine.lower.Lower.Lowered#classes]. Private member classes that are omitted
+  ///   from the output can't be referenced by downstream compilations, so their supertypes don't
+  ///   need to be repackaged.
   public static ImmutableMap<String, byte[]> collectDeps(
       TurbineExecutor executor,
       ClassPath bootClassPath,
@@ -89,9 +85,7 @@ public final class Transitive {
         ClassWriter.writeClass(trimClass(info.classFile(), info.jarFile())));
   }
 
-  /**
-   * Removes information from repackaged classes that will not be needed by upstream compilations.
-   */
+  /// Removes information from repackaged classes that will not be needed by upstream compilations.
   public static ClassFile trimClass(ClassFile cf, @Nullable String jarFile) {
     // drop non-constant fields
     ImmutableList.Builder<FieldInfo> fields = ImmutableList.builder();

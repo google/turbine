@@ -20,7 +20,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
 
 import org.jspecify.annotations.Nullable;
 
-/** A {@link Scope} that chains other scopes together. */
+/// A [Scope] that chains other scopes together.
 public class CompoundScope implements Scope {
 
   private final Scope scope;
@@ -43,12 +43,12 @@ public class CompoundScope implements Scope {
     return null;
   }
 
-  /** Adds a scope to the chain. */
+  /// Adds a scope to the chain.
   public CompoundScope append(Scope scope) {
     return new CompoundScope(scope, this);
   }
 
-  /** A chainable compound scope with a single entry. */
+  /// A chainable compound scope with a single entry.
   public static CompoundScope base(Scope scope) {
     return new CompoundScope(scope, null);
   }

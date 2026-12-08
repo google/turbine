@@ -18,7 +18,7 @@ package com.google.turbine.options;
 
 import com.google.auto.value.AutoBuilder;
 
-/** Options for lowering. */
+/// Options for lowering.
 public record LowerOptions(
     LanguageVersion languageVersion,
     boolean emitPrivateFields,
@@ -37,7 +37,7 @@ public record LowerOptions(
         .methodParameters(true);
   }
 
-  /** A builder for {@link LowerOptions}. */
+  /// A builder for [LowerOptions].
   @AutoBuilder
   public abstract static class Builder {
     public abstract Builder languageVersion(LanguageVersion languageVersion);

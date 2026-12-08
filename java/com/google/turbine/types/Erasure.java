@@ -30,7 +30,7 @@ import com.google.turbine.type.Type.TyVar;
 import com.google.turbine.type.Type.WildTy;
 import java.util.function.Function;
 
-/** Generic type erasure. */
+/// Generic type erasure.
 public final class Erasure {
   public static Type erase(Type ty, Function<TyVarSymbol, TyVarInfo> tenv) {
     return switch (ty.tyKind()) {

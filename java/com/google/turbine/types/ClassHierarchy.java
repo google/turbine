@@ -33,10 +33,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * A representation of the class hierarchy, with logic for performing search between subtypes and
- * their supertypes.
- */
+/// A representation of the class hierarchy, with logic for performing search between subtypes and
+/// their supertypes.
 public class ClassHierarchy {
 
   private final Map<ClassSymbol, HierarchyNode> cache = new HashMap<>();
@@ -51,13 +49,13 @@ public class ClassHierarchy {
     this.env = env;
   }
 
-  /** A linked list between two types in the hierarchy. */
+  /// A linked list between two types in the hierarchy.
   private static class PathNode {
 
-    /** The class for this node. */
+    /// The class for this node.
     final ClassTy type;
 
-    /** The node corresponding to a direct super-type of this class, or {@code null}. */
+    /// The node corresponding to a direct super-type of this class, or `null`.
     final PathNode ancestor;
 
     PathNode(ClassTy type, PathNode ancestor) {
@@ -66,11 +64,9 @@ public class ClassHierarchy {
     }
   }
 
-  /**
-   * A node in the type hierarchy, corresponding to a class symbol U. For each type V in the
-   * transitive supertype hierarchy of U, we save a mapping from the class symbol for V to the path
-   * from U to V in the type hierarchy.
-   */
+  /// A node in the type hierarchy, corresponding to a class symbol U. For each type V in the
+  /// transitive supertype hierarchy of U, we save a mapping from the class symbol for V to the path
+  /// from U to V in the type hierarchy.
   private class HierarchyNode {
 
     private final ClassSymbol sym;
@@ -80,7 +76,7 @@ public class ClassHierarchy {
       this.sym = sym;
     }
 
-    /** Adds a child (direct supertype) of this node. */
+    /// Adds a child (direct supertype) of this node.
     private void add(Type type) {
       if (type.tyKind() != TyKind.CLASS_TY) {
         // ignore any erroneous types that ended up in the hierarchy
@@ -100,7 +96,7 @@ public class ClassHierarchy {
       }
     }
 
-    /** The supertype closure of this node. */
+    /// The supertype closure of this node.
     private Set<ClassSymbol> closure() {
       return ancestors.keySet();
     }
@@ -132,10 +128,8 @@ public class ClassHierarchy {
     return result;
   }
 
-  /**
-   * Returns a list of types on the path between the given type {@code t} and a transitive
-   * superclass {@code s}, or an empty list if no such path exists.
-   */
+  /// Returns a list of types on the path between the given type `t` and a transitive superclass
+  /// `s`, or an empty list if no such path exists.
   ImmutableList<ClassTy> search(Type t, ClassSymbol s) {
     if (t.tyKind() != TyKind.CLASS_TY) {
       return ImmutableList.of();
@@ -158,13 +152,11 @@ public class ClassHierarchy {
     return result.build().reverse();
   }
 
-  /**
-   * Returns all classes in the transitive supertype hierarchy of the given class, including the
-   * class itself.
-   *
-   * <p>The iteration order of the results is undefined, and in particular no guarantees are made
-   * about the ordering of sub-types and super-types.
-   */
+  /// Returns all classes in the transitive supertype hierarchy of the given class, including the
+  /// class itself.
+  ///
+  /// The iteration order of the results is undefined, and in particular no guarantees are made
+  /// about the ordering of sub-types and super-types.
   public Set<ClassSymbol> transitiveSupertypes(ClassSymbol s) {
     return Sets.union(ImmutableSet.of(s), get(s).closure());
   }

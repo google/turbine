@@ -29,24 +29,24 @@ import com.google.turbine.bytecode.sig.Sig.TyVarSig;
 import com.google.turbine.bytecode.sig.Sig.UpperBoundTySig;
 import com.google.turbine.bytecode.sig.Sig.WildTySig;
 
-/** Writes {@link Sig}s to their serialized string equivalents. */
+/// Writes [Sig]s to their serialized string equivalents.
 public class SigWriter {
 
-  /** Writes a {@link ClassSig} to a string. */
+  /// Writes a [ClassSig] to a string.
   public static String classSig(ClassSig classSig) {
     SigWriter writer = new SigWriter();
     writer.printClassSig(classSig);
     return writer.toString();
   }
 
-  /** Writes a {@link TySig} to a string. */
+  /// Writes a [TySig] to a string.
   public static String type(TySig tySig) {
     SigWriter writer = new SigWriter();
     writer.writeTySig(tySig);
     return writer.toString();
   }
 
-  /** Writes a {@link MethodSig} to a string. */
+  /// Writes a [MethodSig] to a string.
   public static String method(MethodSig methodSig) {
     SigWriter writer = new SigWriter();
     writer.writeMethodSig(methodSig);

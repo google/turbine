@@ -24,53 +24,49 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Pre-process variable initializer expressions to handle multi-variable declarations.
- *
- * <p>Turbine needs to be able to parse compile-time constant expressions in constant variable
- * intializers and annotations. Parsing JLS 15.28 constant expressions is much easier than parsing
- * the full expression language, so we pre-process variable initializers to extract the expression
- * and then parse it with an simple constant expression parser that fails if it sees an expression
- * it doesn't understand.
- *
- * <p>To extract the (possibly constant) expression, we can usually just scan ahead to the
- * semi-colon at the end of the variable. To avoid matching on semi-colons inside lambdas or
- * anonymous class declarations, the preprocessor also matches braces.
- *
- * <p>That handles everything except multi-variable declarations (int x = 1, y = 2;), which in
- * hindsight were probably a mistake. Multi-variable declarations contain a list of name and
- * initializer pairs separated by commas. The initializer expressions may also contain commas, so
- * it's non-trivial to split on initializer boundaries. For example, consider {@code int x = a < b,
- * c = d;}. We can't tell looking at the prefix {@code a < b, c} whether that's a less-than
- * expression followed by another initializer, or the start of a generic type: {@code a<b, c>.foo(}.
- * Distinguishing between these cases requires arbitrary lookahead.
- *
- * <p>The preprocessor seems to be operationally correct. It's possible there are edge cases that it
- * doesn't handle, but it's extremely rare for compile-time constant multi-variable declarations to
- * contain complex generics. Multi-variable declarations are also disallowed by the Style guide.
- */
+/// Pre-process variable initializer expressions to handle multi-variable declarations.
+///
+/// Turbine needs to be able to parse compile-time constant expressions in constant variable
+/// intializers and annotations. Parsing JLS 15.28 constant expressions is much easier than parsing
+/// the full expression language, so we pre-process variable initializers to extract the expression
+/// and then parse it with an simple constant expression parser that fails if it sees an expression
+/// it doesn't understand.
+///
+/// To extract the (possibly constant) expression, we can usually just scan ahead to the semi-colon
+/// at the end of the variable. To avoid matching on semi-colons inside lambdas or anonymous class
+/// declarations, the preprocessor also matches braces.
+///
+/// That handles everything except multi-variable declarations (int x = 1, y = 2;), which in
+/// hindsight were probably a mistake. Multi-variable declarations contain a list of name and
+/// initializer pairs separated by commas. The initializer expressions may also contain commas, so
+/// it's non-trivial to split on initializer boundaries. For example, consider `int x = a < b, c =
+/// d;`. We can't tell looking at the prefix `a < b, c` whether that's a less-than expression
+/// followed by another initializer, or the start of a generic type: `a<b, c>.foo(`. Distinguishing
+/// between these cases requires arbitrary lookahead.
+///
+/// The preprocessor seems to be operationally correct. It's possible there are edge cases that it
+/// doesn't handle, but it's extremely rare for compile-time constant multi-variable declarations to
+/// contain complex generics. Multi-variable declarations are also disallowed by the Style guide.
 public class VariableInitializerParser {
 
   enum FieldInitState {
-    /** The beginning of an initializer expression. */
+    /// The beginning of an initializer expression.
     START,
-    /** The state after `<identifier> <`. */
+    /// The state after \`<identifier> <\`.
     TYPE,
   }
 
-  /** Indices into {@code LT} tokens used for backtracking. */
+  /// Indices into `LT` tokens used for backtracking.
   final ArrayDeque<Integer> ltIndices = new ArrayDeque<>(0);
 
-  /** Indices into {@code commas} used for backtracking. */
+  /// Indices into `commas` used for backtracking.
   final ArrayDeque<Integer> commaIndices = new ArrayDeque<>(0);
 
-  /** The saved tokens. */
+  /// The saved tokens.
   List<SavedToken> tokens = new ArrayList<>();
 
-  /**
-   * Indices of boundaries between variable initializers in {@code tokens} (which are indicated by
-   * commas in the input).
-   */
+  /// Indices of boundaries between variable initializers in `tokens` (which are indicated by commas
+  /// in the input).
   List<Integer> commas = new ArrayList<>();
 
   public Token token;
@@ -88,7 +84,7 @@ public class VariableInitializerParser {
     token = lexer.next();
   }
 
-  /** Returns lists of tokens for individual initializers in a (mutli-)variable initializer. */
+  /// Returns lists of tokens for individual initializers in a (mutli-)variable initializer.
   public List<List<SavedToken>> parseInitializers() {
     OUTER:
     while (true) {
@@ -314,13 +310,11 @@ public class VariableInitializerParser {
     }
   }
 
-  /**
-   * Drops pairs of `<` `>` from the input. Should only be called in contexts where the braces are
-   * unambiguously type argument lists, not less-than.
-   *
-   * <p>Since the lexer munches multiple close braces as a single token, there's handling of right
-   * shifts for cases like the `>>` in `List<SavedToken<String, Integer>>`.
-   */
+  /// Drops pairs of `<` `>` from the input. Should only be called in contexts where the braces are
+  /// unambiguously type argument lists, not less-than.
+  ///
+  /// Since the lexer munches multiple close braces as a single token, there's handling of right
+  /// shifts for cases like the `>>` in `List<SavedToken<String, Integer>>`.
   private void dropTypeArguments() {
     if (token != Token.LT) {
       return;

@@ -21,7 +21,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import com.google.common.collect.ImmutableList;
 import org.jspecify.annotations.Nullable;
 
-/** A {@link TopLevelIndex} that aggregates multiple indices into one. */
+/// A [TopLevelIndex] that aggregates multiple indices into one.
 // Note: this implementation doesn't detect if the indices contain incompatible information,
 // e.g. a class name in one index that is a prefix of a package name in another index. This
 // shouldn't matter in practice because we rely on javac to reject invalid input, but it would
@@ -35,7 +35,7 @@ public class CompoundTopLevelIndex implements TopLevelIndex {
     this.indexes = checkNotNull(indexes);
   }
 
-  /** Creates a {@link CompoundTopLevelIndex}. */
+  /// Creates a [CompoundTopLevelIndex].
   public static CompoundTopLevelIndex of(TopLevelIndex... indexes) {
     return new CompoundTopLevelIndex(ImmutableList.copyOf(indexes));
   }

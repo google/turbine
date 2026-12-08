@@ -79,14 +79,12 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 
-/**
- * Runs an annotation processor that dumps the {@code javax.lang.model} view of every input under
- * both javac and Turbine, and asserts the dumps are identical.
- *
- * <p>javac is the oracle, so there are no checked-in expectations. Each input is checked twice:
- * once with the declarations as sources, and once with the declarations compiled by javac and read
- * from the classpath.
- */
+/// Runs an annotation processor that dumps the `javax.lang.model` view of every input under both
+/// javac and Turbine, and asserts the dumps are identical.
+///
+/// javac is the oracle, so there are no checked-in expectations. Each input is checked twice: once
+/// with the declarations as sources, and once with the declarations compiled by javac and read from
+/// the classpath.
 @RunWith(TestParameterInjector.class)
 public class JavacModelDiffTest {
 
@@ -97,20 +95,15 @@ public class JavacModelDiffTest {
     }
   }
 
-  /**
-   * Inputs where Turbine's model is known to differ from javac's, keyed by {@code mode/name}, with
-   * the causes:
-   *
-   * <ul>
-   *   <li>anonymous-permits: Turbine doesn't model anonymous classes, so the anonymous permitted
-   *       subclasses of enums read from class files print as {@code Outer.1}.
-   *   <li>dollar-in-name: a top-level class named {@code Test$0} prints as {@code Test.0}.
-   *   <li>deprecated: {@code Elements.isDeprecated} ignores the javadoc {@code @deprecated} tag.
-   *   <li>record-component-modifiers: record components have no modifiers; javac reports {@code
-   *       public}.
-   *   <li>type-parameter-annotations: annotations on type parameters differ (javac reports none).
-   * </ul>
-   */
+  /// Inputs where Turbine's model is known to differ from javac's, keyed by `mode/name`, with the
+  /// causes:
+  ///
+  /// - anonymous-permits: Turbine doesn't model anonymous classes, so the anonymous permitted
+  ///   subclasses of enums read from class files print as `Outer.1`.
+  /// - dollar-in-name: a top-level class named `Test$0` prints as `Test.0`.
+  /// - deprecated: `Elements.isDeprecated` ignores the javadoc `@deprecated` tag.
+  /// - record-component-modifiers: record components have no modifiers; javac reports `public`.
+  /// - type-parameter-annotations: annotations on type parameters differ (javac reports none).
   private static final ImmutableMap<String, String> KNOWN_FAILURES =
       ImmutableMap.<String, String>builder()
           .put("fromClassPath/abstractenum.test", "anonymous-permits")
@@ -191,7 +184,7 @@ public class JavacModelDiffTest {
     }
   }
 
-  /** Writes both dumps to the test outputs for offline triage. */
+  /// Writes both dumps to the test outputs for offline triage.
   private static void writeOutputs(String mode, TestInput input, String javac, String turbine)
       throws Exception {
     String dir = System.getenv("TEST_UNDECLARED_OUTPUTS_DIR");
@@ -286,10 +279,8 @@ public class JavacModelDiffTest {
     return processor.output();
   }
 
-  /**
-   * Dumps the root elements of the first round, or the named classpath types if any are given. Uses
-   * only {@code javax.lang.model} APIs so it runs unchanged under javac and Turbine.
-   */
+  /// Dumps the root elements of the first round, or the named classpath types if any are given.
+  /// Uses only `javax.lang.model` APIs so it runs unchanged under javac and Turbine.
   @SupportedAnnotationTypes("*")
   public static final class DumpProcessor extends AbstractProcessor {
 
@@ -337,14 +328,12 @@ public class JavacModelDiffTest {
       return false;
     }
 
-    /**
-     * Returns true for classpath roots that resolve to bootclasspath classes, e.g. a test input
-     * that declares {@code java.lang.Object}.
-     *
-     * <p>When annotation processing is enabled, javac reads parameter names of class files without
-     * a {@code MethodParameters} attribute from the {@code LocalVariableTable}, and Turbine
-     * doesn't, so parameter names of JDK classes depend on how the JDK was built.
-     */
+    /// Returns true for classpath roots that resolve to bootclasspath classes, e.g. a test input
+    /// that declares `java.lang.Object`.
+    ///
+    /// When annotation processing is enabled, javac reads parameter names of class files without a
+    /// `MethodParameters` attribute from the `LocalVariableTable`, and Turbine doesn't, so
+    /// parameter names of JDK classes depend on how the JDK was built.
     private boolean elideParameterNames(Element root) {
       if (classpathNames.isEmpty() || !(root instanceof TypeElement t)) {
         return false;
@@ -407,17 +396,15 @@ public class JavacModelDiffTest {
       }
     }
 
-    /**
-     * Returns the enclosed elements to dump.
-     *
-     * <p>The order of enclosed elements is unspecified, and javac interleaves fields and methods in
-     * source order, which Turbine doesn't. Elements are grouped by kind (member types, record
-     * components, fields, then methods) with a stable sort, so the order within each group is still
-     * compared.
-     *
-     * <p>javac models {@code <clinit>} of class files as a {@code STATIC_INIT} element, which isn't
-     * meaningful to processors, so initializers are skipped.
-     */
+    /// Returns the enclosed elements to dump.
+    ///
+    /// The order of enclosed elements is unspecified, and javac interleaves fields and methods in
+    /// source order, which Turbine doesn't. Elements are grouped by kind (member types, record
+    /// components, fields, then methods) with a stable sort, so the order within each group is
+    /// still compared.
+    ///
+    /// javac models `<clinit>` of class files as a `STATIC_INIT` element, which isn't meaningful to
+    /// processors, so initializers are skipped.
     private static ImmutableList<Element> enclosedElements(Element e) {
       return e.getEnclosedElements().stream()
           .filter(x -> x.getKind() != ElementKind.STATIC_INIT)

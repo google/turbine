@@ -64,14 +64,12 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A bound class backed by a class file.
- *
- * <p>Implements all of the phase-specific bound class interfaces, and lazily fills in data from the
- * classfile needed to implement them. This is safe because the types in bytecode are already fully
- * resolved and canonicalized so there are no cycles. The laziness also minimizes the amount of work
- * done on the classpath.
- */
+/// A bound class backed by a class file.
+///
+/// Implements all of the phase-specific bound class interfaces, and lazily fills in data from the
+/// classfile needed to implement them. This is safe because the types in bytecode are already fully
+/// resolved and canonicalized so there are no cycles. The laziness also minimizes the amount of
+/// work done on the classpath.
 public class BytecodeBoundClass implements TypeBoundClass {
 
   private static final ClassSymbol NO_CLASS_SYMBOL = new ClassSymbol("<none>");
@@ -211,10 +209,8 @@ public class BytecodeBoundClass implements TypeBoundClass {
     return local;
   }
 
-  /**
-   * Returns true if {@code m} is a constructor of a non-static member class, which takes the
-   * enclosing instance as an additional leading parameter.
-   */
+  /// Returns true if `m` is a constructor of a non-static member class, which takes the enclosing
+  /// instance as an additional leading parameter.
   private boolean innerClassConstructor(ClassFile.MethodInfo m) {
     if (!m.name().equals("<init>")) {
       return false;
@@ -820,10 +816,8 @@ public class BytecodeBoundClass implements TypeBoundClass {
     return local;
   }
 
-  /**
-   * Create a scope for resolving type variable symbols declared in the class, and any enclosing
-   * instances.
-   */
+  /// Create a scope for resolving type variable symbols declared in the class, and any enclosing
+  /// instances.
   private BytecodeBinder.Scope makeScope(
       final Env<ClassSymbol, BytecodeBoundClass> env,
       final ClassSymbol sym,
@@ -864,7 +858,7 @@ public class BytecodeBoundClass implements TypeBoundClass {
     };
   }
 
-  /** The jar file the symbol was loaded from. */
+  /// The jar file the symbol was loaded from.
   public String jarFile() {
     String transitiveJar = classFile().transitiveJar();
     if (transitiveJar != null) {
@@ -873,7 +867,7 @@ public class BytecodeBoundClass implements TypeBoundClass {
     return jarFile.get();
   }
 
-  /** The class file the symbol was loaded from. */
+  /// The class file the symbol was loaded from.
   public ClassFile classFile() {
     ClassFile local = this.classFile;
     if (local == null) {

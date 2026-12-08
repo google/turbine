@@ -20,7 +20,7 @@ import static java.util.Objects.requireNonNull;
 
 import com.google.common.base.Joiner;
 
-/** A command-line usage error. */
+/// A command-line usage error.
 class UsageException extends RuntimeException {
 
   private static final String[] USAGE = {

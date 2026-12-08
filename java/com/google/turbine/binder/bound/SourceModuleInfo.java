@@ -26,7 +26,7 @@ import com.google.turbine.diag.SourceFile;
 import com.google.turbine.type.AnnoInfo;
 import org.jspecify.annotations.Nullable;
 
-/** A {@link ModuleInfo} that corresponds to a source file being compiled. */
+/// A [ModuleInfo] that corresponds to a source file being compiled.
 public class SourceModuleInfo extends ModuleInfo {
 
   private final SourceFile source;

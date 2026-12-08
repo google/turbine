@@ -19,7 +19,7 @@ package com.google.turbine.processing;
 import com.google.turbine.model.Const;
 import javax.lang.model.element.AnnotationValue;
 
-/** An {@link AnnotationValue} backed by a {@link Const}. */
+/// An [AnnotationValue] backed by a [Const].
 public interface TurbineAnnotationValueMirror extends AnnotationValue {
   Const value();
 }

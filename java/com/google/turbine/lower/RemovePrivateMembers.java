@@ -51,12 +51,10 @@ import java.util.Map;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Removes private members.
- *
- * <p>Private fields and method are removed. Private member classes are removed if they are not
- * referenced in the signatures of any non-private APIs.
- */
+/// Removes private members.
+///
+/// Private fields and method are removed. Private member classes are removed if they are not
+/// referenced in the signatures of any non-private APIs.
 class RemovePrivateMembers {
 
   static ImmutableMap<ClassSymbol, SourceTypeBoundClass> process(
@@ -157,11 +155,9 @@ class RemovePrivateMembers {
     return false;
   }
 
-  /**
-   * Returns the set of classes that are referenced in the signatures of non-private APIs.
-   *
-   * <p>Private fields are only considered if {@code options.emitPrivateFields()} is true.
-   */
+  /// Returns the set of classes that are referenced in the signatures of non-private APIs.
+  ///
+  /// Private fields are only considered if `options.emitPrivateFields()` is true.
   private static Set<ClassSymbol> reachableClasses(
       Env<ClassSymbol, TypeBoundClass> env,
       Map<ClassSymbol, SourceTypeBoundClass> unit,

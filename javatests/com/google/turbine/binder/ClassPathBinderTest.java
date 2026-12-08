@@ -324,10 +324,8 @@ public class ClassPathBinderTest {
     assertThrows(UncheckedIOException.class, baz::jarFile);
   }
 
-  /**
-   * The index is built from the binder's class map, so that map has to preserve classpath order for
-   * collisions between a class and a package of the same name to be resolved consistently.
-   */
+  /// The index is built from the binder's class map, so that map has to preserve classpath order
+  /// for collisions between a class and a package of the same name to be resolved consistently.
   @Test
   public void classpathOrderIsPreserved() throws Exception {
     Path classJar = temporaryFolder.newFile("class.jar").toPath();

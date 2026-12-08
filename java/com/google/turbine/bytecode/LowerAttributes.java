@@ -28,10 +28,10 @@ import com.google.turbine.bytecode.ClassFile.TypeAnnotationInfo;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Lower information in {@link ClassFile} structures to attributes. */
+/// Lower information in [ClassFile] structures to attributes.
 public final class LowerAttributes {
 
-  /** Collects the {@link Attribute}s for a {@link ClassFile}. */
+  /// Collects the [Attribute]s for a [ClassFile].
   static List<Attribute> classAttributes(ClassFile classfile) {
     List<Attribute> attributes = new ArrayList<>();
     if (!classfile.innerClasses().isEmpty()) {
@@ -78,7 +78,7 @@ public final class LowerAttributes {
     return new Attribute.Record(components.build());
   }
 
-  /** Collects the {@link Attribute}s for a {@link MethodInfo}. */
+  /// Collects the [Attribute]s for a [MethodInfo].
   static List<Attribute> methodAttributes(ClassFile.MethodInfo method) {
     List<Attribute> attributes = new ArrayList<>();
     addAllAnnotations(attributes, method.annotations());
@@ -99,7 +99,7 @@ public final class LowerAttributes {
     return attributes;
   }
 
-  /** Collects the {@link Attribute}s for a {@link FieldInfo}. */
+  /// Collects the [Attribute]s for a [FieldInfo].
   static List<Attribute> fieldAttributes(ClassFile.FieldInfo field) {
     List<Attribute> attributes = new ArrayList<>();
     if (field.signature() != null) {

@@ -27,7 +27,7 @@ import com.google.turbine.model.TurbineTyKind;
 import com.google.turbine.tree.Tree;
 import org.jspecify.annotations.Nullable;
 
-/** A {@link HeaderBoundClass} that corresponds to a source file being compiled. */
+/// A [HeaderBoundClass] that corresponds to a source file being compiled.
 public class SourceHeaderBoundClass implements HeaderBoundClass {
 
   private final PackageSourceBoundClass base;
@@ -76,38 +76,36 @@ public class SourceHeaderBoundClass implements HeaderBoundClass {
     return base.children();
   }
 
-  /** Declared type parameters. */
+  /// Declared type parameters.
   @Override
   public ImmutableMap<String, TyVarSymbol> typeParameters() {
     return typeParameters;
   }
 
-  /** See {@link PackageSourceBoundClass#scope}. */
+  /// See [PackageSourceBoundClass#scope].
   public ImportScope scope() {
     return base.scope();
   }
 
-  /**
-   * The class declaration.
-   *
-   * <p>Must not be called after {@link #clearDecl}, which {@code TypeBinder} calls when
-   * declarations are not retained.
-   */
+  /// The class declaration.
+  ///
+  /// Must not be called after [#clearDecl], which `TypeBinder` calls when declarations are not
+  /// retained.
   public Tree.TyDecl decl() {
     return base.decl();
   }
 
-  /** See {@link PackageSourceBoundClass#clearDecl}. */
+  /// See [PackageSourceBoundClass#clearDecl].
   public void clearDecl() {
     base.clearDecl();
   }
 
-  /** The static member import index for the enclosing compilation unit. */
+  /// The static member import index for the enclosing compilation unit.
   public MemberImportIndex memberImports() {
     return base.memberImports();
   }
 
-  /** The source file. */
+  /// The source file.
   public SourceFile source() {
     return base.source();
   }

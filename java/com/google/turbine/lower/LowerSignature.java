@@ -52,12 +52,12 @@ import java.util.Set;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
-/** Translator from {@link Type}s to {@link Sig}natures. */
+/// Translator from [Type]s to [Sig]natures.
 public class LowerSignature {
 
   final Set<ClassSymbol> classes = new LinkedHashSet<>();
 
-  /** Translates types to signatures. */
+  /// Translates types to signatures.
   public Sig.TySig signature(Type ty) {
     return switch (ty.tyKind()) {
       case CLASS_TY -> classTySig((Type.ClassTy) ty);
@@ -121,10 +121,8 @@ public class LowerSignature {
     };
   }
 
-  /**
-   * Produces a method signature attribute for a generic method, or {@code null} if the signature is
-   * unnecessary.
-   */
+  /// Produces a method signature attribute for a generic method, or `null` if the signature is
+  /// unnecessary.
   public @Nullable String methodSignature(
       Env<ClassSymbol, TypeBoundClass> env, TypeBoundClass.MethodInfo method, ClassSymbol sym) {
     if (!needsMethodSig(sym, env, method)) {
@@ -185,10 +183,8 @@ public class LowerSignature {
     return false;
   }
 
-  /**
-   * Produces a class signature attribute for a generic class, or {@code null} if the signature is
-   * unnecessary.
-   */
+  /// Produces a class signature attribute for a generic class, or `null` if the signature is
+  /// unnecessary.
   public @Nullable String classSignature(
       SourceTypeBoundClass info, Env<ClassSymbol, TypeBoundClass> env) {
     if (!classNeedsSig(info)) {
@@ -204,9 +200,7 @@ public class LowerSignature {
     return SigWriter.classSig(sig);
   }
 
-  /**
-   * A field signature, or {@code null} if the descriptor provides all necessary type information.
-   */
+  /// A field signature, or `null` if the descriptor provides all necessary type information.
   public @Nullable String fieldSignature(Type type) {
     return needsSig(type) ? SigWriter.type(signature(type)) : null;
   }
@@ -293,7 +287,7 @@ public class LowerSignature {
     return "L" + descriptor(sym) + ";";
   }
 
-  /** Writes the erased JVM descriptor for a field or record component type. */
+  /// Writes the erased JVM descriptor for a field or record component type.
   public String fieldDescriptor(Type type, Function<TyVarSymbol, TyVarInfo> tenv) {
     return switch (type.tyKind()) {
       case PRIM_TY -> primDescriptor((PrimTy) type);
@@ -307,7 +301,7 @@ public class LowerSignature {
     };
   }
 
-  /** Writes the erased JVM descriptor for a method. */
+  /// Writes the erased JVM descriptor for a method.
   public String methodDescriptor(MethodInfo m, Function<TyVarSymbol, TyVarInfo> tenv) {
     StringBuilder sb = new StringBuilder(64);
     sb.append('(');

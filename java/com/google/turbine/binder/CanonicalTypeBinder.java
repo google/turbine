@@ -38,9 +38,7 @@ import com.google.turbine.type.Type.TyKind;
 import com.google.turbine.types.Canonicalize;
 import java.util.Map;
 
-/**
- * Canonicalizes all qualified types in a {@link SourceTypeBoundClass} using {@link Canonicalize}.
- */
+/// Canonicalizes all qualified types in a [SourceTypeBoundClass] using [Canonicalize].
 public final class CanonicalTypeBinder {
 
   private final TurbineLogWithSource log;

@@ -24,22 +24,20 @@ import com.google.turbine.tree.Tree;
 import com.google.turbine.tree.Tree.ImportDecl;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A scope that provides best-effort lookup for on-demand imported types in a compilation unit.
- *
- * <p>Resolution is lazy, imports are not evaluated until the first request for a matching simple
- * name.
- */
+/// A scope that provides best-effort lookup for on-demand imported types in a compilation unit.
+///
+/// Resolution is lazy, imports are not evaluated until the first request for a matching simple
+/// name.
 public class WildImportIndex implements ImportScope {
 
-  /** {@link ImportScope}s for all on-demand imports in the compilation unit. */
+  /// [ImportScope]s for all on-demand imports in the compilation unit.
   private final ImmutableList<Supplier<ImportScope>> packages;
 
   public WildImportIndex(ImmutableList<Supplier<ImportScope>> packages) {
     this.packages = packages;
   }
 
-  /** Creates an import index for the given top-level environment. */
+  /// Creates an import index for the given top-level environment.
   public static WildImportIndex create(
       CanonicalSymbolResolver importResolver,
       final TopLevelIndex cpi,
@@ -61,7 +59,7 @@ public class WildImportIndex implements ImportScope {
     return new WildImportIndex(packageScopes.build());
   }
 
-  /** Full resolve the type for a non-static on-demand import. */
+  /// Full resolve the type for a non-static on-demand import.
   private static @Nullable ImportScope onDemandImport(
       TopLevelIndex cpi, ImportDecl i, final CanonicalSymbolResolver importResolver) {
     ImmutableList.Builder<String> flatNames = ImmutableList.builder();
@@ -94,11 +92,9 @@ public class WildImportIndex implements ImportScope {
     };
   }
 
-  /**
-   * Resolve the base class symbol of a possibly non-canonical static on-demand import (see {@code
-   * ImportScope#staticNamedImport} for an explanation of why the possibly non-canonical part is
-   * deferred).
-   */
+  /// Resolve the base class symbol of a possibly non-canonical static on-demand import (see
+  /// `ImportScope#staticNamedImport` for an explanation of why the possibly non-canonical part is
+  /// deferred).
   private static @Nullable ImportScope staticOnDemandImport(
       TopLevelIndex cpi, ImportDecl i, final CanonicalSymbolResolver importResolver) {
     LookupResult result = cpi.scope().lookup(new LookupKey(i.type()));

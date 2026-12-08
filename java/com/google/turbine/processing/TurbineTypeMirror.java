@@ -56,7 +56,7 @@ import javax.lang.model.type.TypeVisitor;
 import javax.lang.model.type.WildcardType;
 import org.jspecify.annotations.Nullable;
 
-/** A {@link TypeMirror} implementation backed by a {@link Type}. */
+/// A [TypeMirror] implementation backed by a [Type].
 public abstract class TurbineTypeMirror implements TypeMirror {
 
   protected final ModelFactory factory;
@@ -93,7 +93,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     return asTurbineType().toString();
   }
 
-  /** A {@link PrimitiveType} implementation backed by a {@link PrimTy}. */
+  /// A [PrimitiveType] implementation backed by a [PrimTy].
   static class TurbinePrimitiveType extends TurbineTypeMirror implements PrimitiveType {
 
     @Override
@@ -138,7 +138,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /** A {@link DeclaredType} implementation backed by a {@link ClassTy}. */
+  /// A [DeclaredType] implementation backed by a [ClassTy].
   static class TurbineDeclaredType extends TurbineTypeMirror implements DeclaredType {
 
     @Override
@@ -237,7 +237,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /** An {@link ArrayType} implementation backed by a {@link ArrayTy}. */
+  /// An [ArrayType] implementation backed by a [ArrayTy].
   static class TurbineArrayType extends TurbineTypeMirror implements ArrayType {
 
     @Override
@@ -273,7 +273,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /** An {@link ErrorType} implementation backed by a {@link ErrorTy}. */
+  /// An [ErrorType] implementation backed by a [ErrorTy].
   static class TurbineErrorType extends TurbineTypeMirror implements ErrorType {
 
     private final ErrorTy type;
@@ -321,7 +321,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /** A 'package type' implementation backed by a {@link PackageSymbol}. */
+  /// A 'package type' implementation backed by a [PackageSymbol].
   static class TurbinePackageType extends TurbineTypeMirror implements NoType {
 
     @Override
@@ -368,7 +368,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /** The absence of a type, {@see javax.lang.model.util.Types#getNoType}. */
+  /// The absence of a type, {@see javax.lang.model.util.Types#getNoType}.
   static class TurbineNoType extends TurbineTypeMirror implements NoType {
 
     @Override
@@ -406,7 +406,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /** A void type, {@see javax.lang.model.util.Types#getNoType}. */
+  /// A void type, {@see javax.lang.model.util.Types#getNoType}.
   static class TurbineVoidType extends TurbineTypeMirror implements NoType {
 
     @Override
@@ -434,7 +434,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /** A {@link TypeVariable} implementation backed by a {@link TyVar}. */
+  /// A [TypeVariable] implementation backed by a [TyVar].
   static class TurbineTypeVariable extends TurbineTypeMirror implements TypeVariable {
 
     @Override
@@ -509,7 +509,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /** A {@link WildcardType} implementation backed by a {@link WildTy}. */
+  /// A [WildcardType] implementation backed by a [WildTy].
   static class TurbineWildcardType extends TurbineTypeMirror implements WildcardType {
 
     @Override
@@ -561,7 +561,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /** A {@link IntersectionType} implementation backed by a {@link IntersectionTy}. */
+  /// A [IntersectionType] implementation backed by a [IntersectionTy].
   static class TurbineIntersectionType extends TurbineTypeMirror implements IntersectionType {
 
     @Override
@@ -621,7 +621,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /** A {@link NullType} implementation. */
+  /// A [NullType] implementation.
   public static class TurbineNullType extends TurbineTypeMirror implements NullType {
 
     @Override
@@ -659,7 +659,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /** An {@link ExecutableType} implementation backed by a {@link MethodTy}. */
+  /// An [ExecutableType] implementation backed by a [MethodTy].
   public static class TurbineExecutableType extends TurbineTypeMirror implements ExecutableType {
 
     @Override

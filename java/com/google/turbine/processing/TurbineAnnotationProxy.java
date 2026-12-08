@@ -45,7 +45,7 @@ import javax.lang.model.type.MirroredTypesException;
 import javax.lang.model.type.TypeMirror;
 import org.jspecify.annotations.Nullable;
 
-/** An {@link InvocationHandler} for reflectively accessing annotations. */
+/// An [InvocationHandler] for reflectively accessing annotations.
 class TurbineAnnotationProxy implements InvocationHandler {
 
   static <A extends Annotation> A create(
@@ -162,19 +162,17 @@ class TurbineAnnotationProxy implements InvocationHandler {
     throw new NoSuchMethodError(method.getName());
   }
 
-  /**
-   * Implements the {@link Annotation#hashCode} formula using Turbine's model of the annotation.
-   *
-   * <p>This is implemented here rather than in {@link AnnoInfo#hashCode} because {@link AnnoInfo}
-   * only stores explicitly specified arguments and does not have access to the {@link ModelFactory}
-   * needed to look up default values from the annotation declaration.
-   *
-   * <p>The hash codes of primitive and string {@link Const} values are the same as the hash codes
-   * of the corresponding boxed values, while arrays and nested annotations are hashed recursively
-   * to include default values. Enum constants and class literals can't match the identity-based
-   * hash codes of {@link Enum} and {@link Class} objects, so they use the hash codes of Turbine's
-   * representations, which is consistent with {@link #proxyEquals}.
-   */
+  /// Implements the [Annotation#hashCode] formula using Turbine's model of the annotation.
+  ///
+  /// This is implemented here rather than in [AnnoInfo#hashCode] because [AnnoInfo] only stores
+  /// explicitly specified arguments and does not have access to the [ModelFactory] needed to look
+  /// up default values from the annotation declaration.
+  ///
+  /// The hash codes of primitive and string [Const] values are the same as the hash codes of the
+  /// corresponding boxed values, while arrays and nested annotations are hashed recursively to
+  /// include default values. Enum constants and class literals can't match the identity-based hash
+  /// codes of [Enum] and [Class] objects, so they use the hash codes of Turbine's representations,
+  /// which is consistent with [#proxyEquals].
   private static int annotationHashCode(ModelFactory factory, AnnoInfo anno) {
     int result = 0;
     for (TypeBoundClass.MethodInfo m : factory.getSymbol(anno.sym()).methods()) {

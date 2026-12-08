@@ -33,14 +33,12 @@ import java.util.Objects;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-/** Qualified name resolution. */
+/// Qualified name resolution.
 public final class Resolve {
 
-  /**
-   * Performs JLS 6.5.5.2 qualified type name resolution of a type with the given simple name,
-   * qualified by the given symbol. The search considers members that are inherited from
-   * superclasses or interfaces.
-   */
+  /// Performs JLS 6.5.5.2 qualified type name resolution of a type with the given simple name,
+  /// qualified by the given symbol. The search considers members that are inherited from
+  /// superclasses or interfaces.
   public static @Nullable ClassSymbol resolve(
       Env<ClassSymbol, ? extends HeaderBoundClass> env,
       @Nullable ClassSymbol origin,
@@ -83,10 +81,8 @@ public final class Resolve {
     return null;
   }
 
-  /**
-   * Partially applied {@link #resolve}, returning a {@link ResolveFunction} for the given {@code
-   * env} and {@code origin} symbol.
-   */
+  /// Partially applied [#resolve], returning a [ResolveFunction] for the given `env` and `origin`
+  /// symbol.
   public static ResolveFunction resolveFunction(
       Env<ClassSymbol, ? extends HeaderBoundClass> env, @Nullable ClassSymbol origin) {
     return new ResolveFunction() {
@@ -151,11 +147,9 @@ public final class Resolve {
     };
   }
 
-  /**
-   * Performs qualified type name resolution of an instance variable with the given simple name,
-   * qualified by the given symbol. The search considers members that are inherited from
-   * superclasses or interfaces.
-   */
+  /// Performs qualified type name resolution of an instance variable with the given simple name,
+  /// qualified by the given symbol. The search considers members that are inherited from
+  /// superclasses or interfaces.
   public static @Nullable FieldInfo resolveField(
       Env<ClassSymbol, TypeBoundClass> env,
       @Nullable ClassSymbol origin,
@@ -198,12 +192,12 @@ public final class Resolve {
     return null;
   }
 
-  /** Is the given field visible when inherited into class origin? */
+  /// Is the given field visible when inherited into class origin?
   private static boolean visible(@Nullable ClassSymbol origin, FieldInfo info) {
     return visible(origin, info.sym().owner(), info.access());
   }
 
-  /** Is the given type visible when inherited into class origin? */
+  /// Is the given type visible when inherited into class origin?
   private static boolean visible(
       @Nullable ClassSymbol origin, ClassSymbol sym, HeaderBoundClass info) {
     return visible(origin, sym, info.access());

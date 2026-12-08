@@ -69,10 +69,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
-/** Type binding. */
+/// Type binding.
 public class TypeBinder {
 
-  /** A scope containing a single {@link Symbol}. */
+  /// A scope containing a single [Symbol].
   private static class SingletonScope implements Scope {
 
     private final String name;
@@ -92,7 +92,7 @@ public class TypeBinder {
     }
   }
 
-  /** A scope backed by a map of simple names to {@link Symbol}s. */
+  /// A scope backed by a map of simple names to [Symbol]s.
   private static class MapScope implements Scope {
     private final ImmutableMap<String, ? extends Symbol> tps;
 
@@ -107,18 +107,14 @@ public class TypeBinder {
     }
   }
 
-  /**
-   * A scope containing all symbols in lexically enclosing scopes of a class, including type
-   * parameters, and declared and inherited members
-   */
+  /// A scope containing all symbols in lexically enclosing scopes of a class, including type
+  /// parameters, and declared and inherited members
   private static class ClassMemberScope implements Scope {
     private final ClassSymbol sym;
     private final Env<ClassSymbol, HeaderBoundClass> env;
 
-    /**
-     * Memoized results of {@link #lookupSymbol}, which walks the entire type hierarchy of the class
-     * and its enclosing classes.
-     */
+    /// Memoized results of [#lookupSymbol], which walks the entire type hierarchy of the class and
+    /// its enclosing classes.
     private final Map<String, Optional<Symbol>> cache = new ConcurrentHashMap<>();
 
     ClassMemberScope(ClassSymbol sym, Env<ClassSymbol, HeaderBoundClass> env) {
@@ -158,10 +154,8 @@ public class TypeBinder {
     }
   }
 
-  /**
-   * The {@link ClassMemberScope}s of the classes in a compilation, so that a class and the classes
-   * nested inside it share one scope, and its memoized lookups, for the enclosing class.
-   */
+  /// The [ClassMemberScope]s of the classes in a compilation, so that a class and the classes
+  /// nested inside it share one scope, and its memoized lookups, for the enclosing class.
   static final class ClassMemberScopes {
     private final Env<ClassSymbol, HeaderBoundClass> env;
     private final Map<ClassSymbol, ClassMemberScope> scopes = new ConcurrentHashMap<>();
@@ -175,7 +169,7 @@ public class TypeBinder {
     }
   }
 
-  /** The result of binding a class: the bound class and its lookup scopes. */
+  /// The result of binding a class: the bound class and its lookup scopes.
   record Result(SourceTypeBoundClass bound, ClassScopes scopes) {}
 
   private final TurbineLogWithSource log;
@@ -202,7 +196,7 @@ public class TypeBinder {
     this.classPosition = base.decl().position();
   }
 
-  /** Binds the types of a class, and returns the bound class and its lookup scopes. */
+  /// Binds the types of a class, and returns the bound class and its lookup scopes.
   static Result bind(
       TurbineLogWithSource log,
       Env<ClassSymbol, HeaderBoundClass> env,
@@ -552,12 +546,10 @@ public class TypeBinder {
     return type;
   }
 
-  /**
-   * A generated for synthetic {@link MethodSymbol}s.
-   *
-   * <p>Each {@link MethodSymbol} contains an index into its enclosing class, to enable comparing
-   * the symbols for equality. For synthetic methods we use an arbitrary unique negative index.
-   */
+  /// A generated for synthetic [MethodSymbol]s.
+  ///
+  /// Each [MethodSymbol] contains an index into its enclosing class, to enable comparing the
+  /// symbols for equality. For synthetic methods we use an arbitrary unique negative index.
   private static class SyntheticMethods {
 
     private int idx = -1;
@@ -589,7 +581,7 @@ public class TypeBinder {
     return result.build();
   }
 
-  /** Collect synthetic and implicit methods, including default constructors and enum methods. */
+  /// Collect synthetic and implicit methods, including default constructors and enum methods.
   private ImmutableList<MethodInfo> syntheticMethods(SyntheticMethods syntheticMethods) {
     return switch (base.kind()) {
       case CLASS -> maybeDefaultConstructor(syntheticMethods);
@@ -728,7 +720,7 @@ public class TypeBinder {
     return false;
   }
 
-  /** Bind type parameter types. */
+  /// Bind type parameter types.
   private ImmutableMap<TyVarSymbol, TyVarInfo> bindTyParams(
       ImmutableList<Tree.TyParam> trees, CompoundScope scope, Map<String, TyVarSymbol> symbols) {
     if (trees.isEmpty()) {

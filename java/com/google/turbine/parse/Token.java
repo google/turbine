@@ -16,7 +16,7 @@
 
 package com.google.turbine.parse;
 
-/** Java tokens, defined by JLS §3.8 - §3.12. */
+/// Java tokens, defined by JLS §3.8 - §3.12.
 public enum Token {
   IDENT("<identifier>"),
   LPAREN("("),

@@ -46,7 +46,7 @@ import javax.lang.model.element.Element;
 import javax.tools.Diagnostic;
 import org.jspecify.annotations.Nullable;
 
-/** Turbine's implementation of {@link Messager}. */
+/// Turbine's implementation of [Messager].
 public class TurbineMessager implements Messager {
   private final ModelFactory factory;
   private final TurbineLog log;
@@ -101,10 +101,8 @@ public class TurbineMessager implements Messager {
     log.withSource(source).diagnostic(kind, position, TurbineError.ErrorKind.PROC, msg);
   }
 
-  /**
-   * Returns the {@link SourceFile} that contains the declaration of the given {@link Symbol}, or
-   * {@code null} if the symbol was not compiled from source.
-   */
+  /// Returns the [SourceFile] that contains the declaration of the given [Symbol], or `null` if the
+  /// symbol was not compiled from source.
   private @Nullable SourceFile getSource(Symbol sym) {
     ClassSymbol encl = ModelFactory.enclosingClass(sym);
     TypeBoundClass info = factory.getSymbol(encl);
@@ -114,10 +112,8 @@ public class TurbineMessager implements Messager {
     return sourceTypeBoundClass.source();
   }
 
-  /**
-   * Returns the position of the given {@link Symbol}'s declaration, or {@code null} if it was not
-   * compiled from source.
-   */
+  /// Returns the position of the given [Symbol]'s declaration, or `null` if it was not compiled
+  /// from source.
   private int getPosition(Symbol sym) {
     return switch (sym.symKind()) {
       case CLASS -> classPosition((ClassSymbol) sym);
@@ -199,16 +195,14 @@ public class TurbineMessager implements Messager {
     return trees.get(tyVars.keySet().asList().indexOf(tyVarSymbol)).position();
   }
 
-  /** Returns the position of the given annotation value {@code v} in the given annotation. */
+  /// Returns the position of the given annotation value `v` in the given annotation.
   private static int locateInAnnotation(Const v, AnnoInfo anno) {
     return locate(v, anno.values().values().asList(), anno.tree().args());
   }
 
-  /**
-   * Returns the position of the given annotation value {@code toFind} within the given constant
-   * {@code v} (which may be a compound value, i.e. a nested annotation or array value), and given
-   * the corresponding expression tree.
-   */
+  /// Returns the position of the given annotation value `toFind` within the given constant `v`
+  /// (which may be a compound value, i.e. a nested annotation or array value), and given the
+  /// corresponding expression tree.
   private static int locate(Const toFind, Const v, Tree.Expression t) {
     // the element name can be omitted for `value`, e.g. in `@A({1, 2, 3})`
     t = t instanceof Tree.Assign assign ? assign.expr() : t;
@@ -226,11 +220,9 @@ public class TurbineMessager implements Messager {
     };
   }
 
-  /**
-   * Returns the position of the given annotation value {@code toFind}, given a list of annotation
-   * values corresponding to the element values of a (possibly nested) annotation or an array value,
-   * and the corresponding expression trees.
-   */
+  /// Returns the position of the given annotation value `toFind`, given a list of annotation values
+  /// corresponding to the element values of a (possibly nested) annotation or an array value, and
+  /// the corresponding expression trees.
   private static int locate(
       Const toFind, ImmutableList<Const> vx, ImmutableList<Tree.Expression> tx) {
     Iterator<Const> vi = vx.iterator();

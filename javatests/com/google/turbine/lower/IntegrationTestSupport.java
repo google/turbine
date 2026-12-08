@@ -132,7 +132,7 @@ import javax.tools.DiagnosticCollector;
 import javax.tools.JavaFileObject;
 import javax.tools.StandardLocation;
 
-/** Support for bytecode diffing-integration tests. */
+/// Support for bytecode diffing-integration tests.
 public final class IntegrationTestSupport {
 
   public static final ImmutableList<TestInput> TEST_CASES = discoverTestCases();
@@ -250,9 +250,7 @@ public final class IntegrationTestSupport {
     return ImmutableList.sortedCopyOf(INNER_CLASS_INFO_COMPARATOR, classes);
   }
 
-  /**
-   * Normalizes order of members, attributes, and constant pool entries, to allow diffing bytecode.
-   */
+  /// Normalizes order of members, attributes, and constant pool entries, to allow diffing bytecode.
   public static ImmutableMap<String, byte[]> sortMembers(Map<String, byte[]> in) {
     ImmutableMap.Builder<String, byte[]> result = ImmutableMap.builder();
     for (byte[] entryValue : in.values()) {
@@ -288,11 +286,9 @@ public final class IntegrationTestSupport {
     }
   }
 
-  /**
-   * Canonicalizes bytecode produced by javac to match the expected output of turbine. Includes the
-   * same normalization as {@link #sortMembers}, as well as removing everything not produced by the
-   * header compiler (code, debug info, etc.)
-   */
+  /// Canonicalizes bytecode produced by javac to match the expected output of turbine. Includes the
+  /// same normalization as [#sortMembers], as well as removing everything not produced by the
+  /// header compiler (code, debug info, etc.)
   public static Map<String, byte[]> canonicalize(Map<String, byte[]> in) {
     List<ClassModel> classes = new ArrayList<>();
     for (byte[] bytes : in.values()) {
@@ -591,7 +587,7 @@ public final class IntegrationTestSupport {
         .anyMatch(a -> a.className().equalsString("Ljava/lang/Deprecated;"));
   }
 
-  /** Visit all descriptors and signatures in the bytecode to find references to inner classes. */
+  /// Visit all descriptors and signatures in the bytecode to find references to inner classes.
   private static Set<String> getReferencedTypes(
       ClassModel cm, Map<String, InnerClassInfo> infos, boolean includeNestMembers) {
     Set<String> types = new HashSet<>();
@@ -835,10 +831,8 @@ public final class IntegrationTestSupport {
     return turbineAnalysis(input, classpath, bootClassPath, moduleVersion, /* retainDecls= */ true);
   }
 
-  /**
-   * Binds the given sources. If {@code retainDecls} is false, declarations are dropped after
-   * binding, which is what header compilations without annotation processors do.
-   */
+  /// Binds the given sources. If `retainDecls` is false, declarations are dropped after binding,
+  /// which is what header compilations without annotation processors do.
   public static BindingResult turbineAnalysis(
       Map<String, String> input,
       ImmutableList<Path> classpath,
@@ -982,7 +976,7 @@ public final class IntegrationTestSupport {
     return task;
   }
 
-  /** Normalizes and stringifies a collection of class files. */
+  /// Normalizes and stringifies a collection of class files.
   public static String dump(Map<String, byte[]> compiled) throws Exception {
     StringBuilder sb = new StringBuilder();
     List<String> keys = new ArrayList<>(compiled.keySet());

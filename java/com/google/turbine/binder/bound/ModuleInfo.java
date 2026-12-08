@@ -21,7 +21,7 @@ import com.google.turbine.binder.sym.ClassSymbol;
 import com.google.turbine.type.AnnoInfo;
 import org.jspecify.annotations.Nullable;
 
-/** A bound module declaration (see JLS §7.7). */
+/// A bound module declaration (see JLS §7.7).
 public class ModuleInfo {
 
   private final String name;
@@ -91,7 +91,7 @@ public class ModuleInfo {
     return provides;
   }
 
-  /** A JLS §7.7.1 requires directive. */
+  /// A JLS §7.7.1 requires directive.
   public static class RequireInfo {
 
     private final String moduleName;
@@ -117,7 +117,7 @@ public class ModuleInfo {
     }
   }
 
-  /** A JLS §7.7.2 exports directive. */
+  /// A JLS §7.7.2 exports directive.
   public static class ExportInfo {
 
     private final String packageName;
@@ -137,7 +137,7 @@ public class ModuleInfo {
     }
   }
 
-  /** A JLS §7.7.2 opens directive. */
+  /// A JLS §7.7.2 opens directive.
   public static class OpenInfo {
 
     private final String packageName;
@@ -157,7 +157,7 @@ public class ModuleInfo {
     }
   }
 
-  /** A JLS §7.7.3 uses directive. */
+  /// A JLS §7.7.3 uses directive.
   public static class UseInfo {
 
     private final ClassSymbol sym;
@@ -171,7 +171,7 @@ public class ModuleInfo {
     }
   }
 
-  /** A JLS §7.7.4 provides directive. */
+  /// A JLS §7.7.4 provides directive.
   public static class ProvideInfo {
 
     private final ClassSymbol sym;

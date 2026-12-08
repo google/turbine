@@ -37,39 +37,37 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
-/** A bound node that augments {@link HeaderBoundClass} with type information. */
+/// A bound node that augments [HeaderBoundClass] with type information.
 public interface TypeBoundClass extends HeaderBoundClass {
 
-  /** The super-class type. */
+  /// The super-class type.
   @Nullable Type superClassType();
 
-  /** Implemented interface types. */
+  /// Implemented interface types.
   ImmutableList<Type> interfaceTypes();
 
-  /** The permitted direct subclasses. */
+  /// The permitted direct subclasses.
   ImmutableList<ClassSymbol> permits();
 
   ImmutableMap<TyVarSymbol, TyVarInfo> typeParameterTypes();
 
-  /** Declared fields. */
+  /// Declared fields.
   ImmutableList<FieldInfo> fields();
 
-  /** Declared methods. */
+  /// Declared methods.
   ImmutableList<MethodInfo> methods();
 
-  /** Record components. */
+  /// Record components.
   ImmutableList<RecordComponentInfo> components();
 
-  /**
-   * Annotation metadata, e.g. from {@link java.lang.annotation.Target}, {@link
-   * java.lang.annotation.Retention}, and {@link java.lang.annotation.Repeatable}.
-   */
+  /// Annotation metadata, e.g. from [java.lang.annotation.Target],
+  /// [java.lang.annotation.Retention], and [java.lang.annotation.Repeatable].
   @Nullable AnnotationMetadata annotationMetadata();
 
-  /** Declaration annotations. */
+  /// Declaration annotations.
   ImmutableList<AnnoInfo> annotations();
 
-  /** A type parameter declaration. */
+  /// A type parameter declaration.
   class TyVarInfo {
     private final IntersectionTy upperBound;
     private final @Nullable Type lowerBound;
@@ -85,25 +83,23 @@ public interface TypeBoundClass extends HeaderBoundClass {
       this.annotations = annotations;
     }
 
-    /** The upper bound. */
+    /// The upper bound.
     public IntersectionTy upperBound() {
       return upperBound;
     }
 
-    /** The lower bound. */
+    /// The lower bound.
     public @Nullable Type lowerBound() {
       return lowerBound;
     }
 
-    /** Type parameter declaration annotations. */
+    /// Type parameter declaration annotations.
     public ImmutableList<AnnoInfo> annotations() {
       return annotations;
     }
 
-    /**
-     * Returns this instance if {@code upperBound} is identical ({@code ==}) to the current value,
-     * or else a copy with the new upper bound.
-     */
+    /// Returns this instance if `upperBound` is identical (`==`) to the current value, or else a
+    /// copy with the new upper bound.
     // Identity comparison is intentional: binding passes return their input when nothing changed.
     @SuppressWarnings("ReferenceEquality")
     public TyVarInfo withUpperBound(IntersectionTy upperBound) {
@@ -114,7 +110,7 @@ public interface TypeBoundClass extends HeaderBoundClass {
     }
   }
 
-  /** A field declaration. */
+  /// A field declaration.
   class FieldInfo {
     private final FieldSymbol sym;
     private final Type type;
@@ -142,56 +138,50 @@ public interface TypeBoundClass extends HeaderBoundClass {
       this.value = value;
     }
 
-    /** The field symbol. */
+    /// The field symbol.
     public FieldSymbol sym() {
       return sym;
     }
 
-    /** The field name. */
+    /// The field name.
     public String name() {
       return sym.name();
     }
 
-    /** The field type. */
+    /// The field type.
     public Type type() {
       return type;
     }
 
-    /** Access bits. */
+    /// Access bits.
     public int access() {
       return access;
     }
 
-    /**
-     * The field's declaration, or {@code null} if it was loaded from bytecode or the declaration
-     * was dropped after binding.
-     */
+    /// The field's declaration, or `null` if it was loaded from bytecode or the declaration was
+    /// dropped after binding.
     public Tree.@Nullable VarDecl decl() {
       return decl;
     }
 
-    /**
-     * The position of the field's declaration (or of the enclosing class declaration for implicit
-     * record fields), or {@code -1} if it was loaded from bytecode.
-     */
+    /// The position of the field's declaration (or of the enclosing class declaration for implicit
+    /// record fields), or `-1` if it was loaded from bytecode.
     public int position() {
       return position;
     }
 
-    /** The constant field value. */
+    /// The constant field value.
     public Const.@Nullable Value value() {
       return value;
     }
 
-    /** Declaration annotations. */
+    /// Declaration annotations.
     public ImmutableList<AnnoInfo> annotations() {
       return annotations;
     }
 
-    /**
-     * Returns this instance if {@code type} is identical ({@code ==}) to the current value, or else
-     * a copy with the new type.
-     */
+    /// Returns this instance if `type` is identical (`==`) to the current value, or else a copy
+    /// with the new type.
     // Identity comparison is intentional: binding passes return their input when nothing changed.
     @SuppressWarnings("ReferenceEquality")
     public FieldInfo withType(Type type) {
@@ -202,7 +192,7 @@ public interface TypeBoundClass extends HeaderBoundClass {
     }
   }
 
-  /** A declared method. */
+  /// A declared method.
   class MethodInfo {
     private final MethodSymbol sym;
     private final ImmutableMap<TyVarSymbol, TyVarInfo> tyParams;
@@ -241,87 +231,79 @@ public interface TypeBoundClass extends HeaderBoundClass {
       this.receiver = receiver;
     }
 
-    /** The method symbol. */
+    /// The method symbol.
     public MethodSymbol sym() {
       return sym;
     }
 
-    /** The method name. */
+    /// The method name.
     public String name() {
       return sym.name();
     }
 
-    /** The type parameters */
+    /// The type parameters
     public ImmutableMap<TyVarSymbol, TyVarInfo> tyParams() {
       return tyParams;
     }
 
-    /** Type return type, possibly {#link Type#VOID}. */
+    /// Type return type, possibly {#link Type#VOID}.
     public Type returnType() {
       return returnType;
     }
 
-    /** The formal parameters. */
+    /// The formal parameters.
     public ImmutableList<ParamInfo> parameters() {
       return parameters;
     }
 
-    /** Thrown exceptions. */
+    /// Thrown exceptions.
     public ImmutableList<Type> exceptions() {
       return exceptions;
     }
 
-    /** Access bits. */
+    /// Access bits.
     public int access() {
       return access;
     }
 
-    /** The default value of an annotation interface method. */
+    /// The default value of an annotation interface method.
     public @Nullable Const defaultValue() {
       return defaultValue;
     }
 
-    /**
-     * Returns true for annotation members with a default value. The default value may not have been
-     * bound yet, in which case {@link #defaultValue} may still return {@code null}.
-     *
-     * <p>If the declaration was dropped after binding, this is based on {@link #defaultValue}, so a
-     * default value that failed to evaluate (which is already an error) is treated as missing.
-     */
+    /// Returns true for annotation members with a default value. The default value may not have
+    /// been bound yet, in which case [#defaultValue] may still return `null`.
+    ///
+    /// If the declaration was dropped after binding, this is based on [#defaultValue], so a default
+    /// value that failed to evaluate (which is already an error) is treated as missing.
     public boolean hasDefaultValue() {
       return decl() != null ? decl().defaultValue().isPresent() : defaultValue() != null;
     }
 
-    /**
-     * The declaration, or {@code null} if the method is synthetic, was loaded from bytecode, or the
-     * declaration was dropped after binding.
-     */
+    /// The declaration, or `null` if the method is synthetic, was loaded from bytecode, or the
+    /// declaration was dropped after binding.
     public @Nullable MethDecl decl() {
       return decl;
     }
 
-    /**
-     * The position of the method's declaration (or of the enclosing class declaration for synthetic
-     * methods), or {@code -1} if it was loaded from bytecode.
-     */
+    /// The position of the method's declaration (or of the enclosing class declaration for
+    /// synthetic methods), or `-1` if it was loaded from bytecode.
     public int position() {
       return position;
     }
 
-    /** Declaration annotations. */
+    /// Declaration annotations.
     public ImmutableList<AnnoInfo> annotations() {
       return annotations;
     }
 
-    /** Receiver parameter (see JLS 8.4.1), or {@code null}. */
+    /// Receiver parameter (see JLS 8.4.1), or `null`.
     public @Nullable ParamInfo receiver() {
       return receiver;
     }
 
-    /**
-     * Returns this instance if all arguments are identical ({@code ==}) to the current values, or
-     * else a copy with the new type parameters, return type, parameters, exceptions, and receiver.
-     */
+    /// Returns this instance if all arguments are identical (`==`) to the current values, or else a
+    /// copy with the new type parameters, return type, parameters, exceptions, and receiver.
     // Identity comparison is intentional: binding passes return their input when nothing changed.
     @SuppressWarnings("ReferenceEquality")
     public MethodInfo withSignature(
@@ -351,10 +333,8 @@ public interface TypeBoundClass extends HeaderBoundClass {
           receiver);
     }
 
-    /**
-     * Returns this instance if all arguments are identical ({@code ==}) to the current values, or
-     * else a copy with the new parameters and receiver.
-     */
+    /// Returns this instance if all arguments are identical (`==`) to the current values, or else a
+    /// copy with the new parameters and receiver.
     public MethodInfo withParametersAndReceiver(
         ImmutableList<ParamInfo> parameters, @Nullable ParamInfo receiver) {
       return withSignature(tyParams, returnType, parameters, exceptions, receiver);
@@ -380,7 +360,7 @@ public interface TypeBoundClass extends HeaderBoundClass {
     }
   }
 
-  /** A formal parameter declaration. */
+  /// A formal parameter declaration.
   class ParamInfo {
     private final ParamSymbol sym;
     private final Type type;
@@ -394,20 +374,18 @@ public interface TypeBoundClass extends HeaderBoundClass {
       this.annotations = annotations;
     }
 
-    /** The parameter's symbol. */
+    /// The parameter's symbol.
     public ParamSymbol sym() {
       return sym;
     }
 
-    /** The parameter type. */
+    /// The parameter type.
     public Type type() {
       return type;
     }
 
-    /**
-     * Returns true if the parameter is synthetic, e.g. the enclosing instance parameter in an inner
-     * class constructor.
-     */
+    /// Returns true if the parameter is synthetic, e.g. the enclosing instance parameter in an
+    /// inner class constructor.
     public boolean synthetic() {
       if ((access & TurbineFlag.ACC_SYNTHETIC) == TurbineFlag.ACC_SYNTHETIC) {
         return true;
@@ -416,28 +394,24 @@ public interface TypeBoundClass extends HeaderBoundClass {
           && sym.owner().name().equals("<init>");
     }
 
-    /** Parameter annotations. */
+    /// Parameter annotations.
     public ImmutableList<AnnoInfo> annotations() {
       return annotations;
     }
 
-    /**
-     * The parameter's name, or {@code null} if unknown (e.g. from bytecode without a {@code
-     * MethodParameters} attribute).
-     */
+    /// The parameter's name, or `null` if unknown (e.g. from bytecode without a `MethodParameters`
+    /// attribute).
     public @Nullable String name() {
       return sym.name();
     }
 
-    /** The parameter's modifiers. */
+    /// The parameter's modifiers.
     public int access() {
       return access;
     }
 
-    /**
-     * Returns this instance if {@code type} is identical ({@code ==}) to the current value, or else
-     * a copy with the new type.
-     */
+    /// Returns this instance if `type` is identical (`==`) to the current value, or else a copy
+    /// with the new type.
     // Identity comparison is intentional: binding passes return their input when nothing changed.
     @SuppressWarnings("ReferenceEquality")
     public ParamInfo withType(Type type) {
@@ -447,10 +421,8 @@ public interface TypeBoundClass extends HeaderBoundClass {
       return new ParamInfo(sym, type, annotations, access);
     }
 
-    /**
-     * Returns this instance if all arguments are identical ({@code ==}) to the current values, or
-     * else a copy with the new type and annotations.
-     */
+    /// Returns this instance if all arguments are identical (`==`) to the current values, or else a
+    /// copy with the new type and annotations.
     // Identity comparison is intentional: binding passes return their input when nothing changed.
     @SuppressWarnings("ReferenceEquality")
     public ParamInfo withTypeAndAnnotations(Type type, ImmutableList<AnnoInfo> annotations) {
@@ -461,7 +433,7 @@ public interface TypeBoundClass extends HeaderBoundClass {
     }
   }
 
-  /** A record component. */
+  /// A record component.
   class RecordComponentInfo {
     private final RecordComponentSymbol sym;
     private final Type type;
@@ -482,53 +454,48 @@ public interface TypeBoundClass extends HeaderBoundClass {
       this.decl = decl;
     }
 
-    /** The record component's symbol. */
+    /// The record component's symbol.
     public RecordComponentSymbol sym() {
       return sym;
     }
 
-    /** The record component type. */
+    /// The record component type.
     public Type type() {
       return type;
     }
 
-    /** Record component annotations. */
+    /// Record component annotations.
     public ImmutableList<AnnoInfo> annotations() {
       return annotations;
     }
 
-    /** The Record component's name. */
+    /// The Record component's name.
     public String name() {
       return sym.name();
     }
 
-    /** The Record component's modifiers. */
+    /// The Record component's modifiers.
     public int access() {
       return access;
     }
 
-    /** The component's declaration. */
+    /// The component's declaration.
     public Tree.@Nullable VarDecl decl() {
       return decl;
     }
   }
 
-  /**
-   * Returns true if this class is guaranteed to be a top-level class without consulting bytecode
-   * attributes or AST parents.
-   *
-   * <p>Inner classes must contain '$' in their binary name. Returning false does not guarantee the
-   * class is an inner class since identifiers may contain '$'; callers must consult {@code
-   * TypeBoundClass.owner()} or the {@code InnerClasses} attribute.
-   */
+  /// Returns true if this class is guaranteed to be a top-level class without consulting bytecode
+  /// attributes or AST parents.
+  ///
+  /// Inner classes must contain '$' in their binary name. Returning false does not guarantee the
+  /// class is an inner class since identifiers may contain '$'; callers must consult
+  /// `TypeBoundClass.owner()` or the `InnerClasses` attribute.
   private static boolean isDefinitelyTopLevel(ClassSymbol sym) {
     return sym.binaryName().indexOf('$') == -1;
   }
 
-  /**
-   * Returns the enclosing class of {@code sym}, or {@code null} if {@code sym} is a top-level
-   * class.
-   */
+  /// Returns the enclosing class of `sym`, or `null` if `sym` is a top-level class.
   static @Nullable ClassSymbol owner(ClassSymbol sym, Supplier<@Nullable TypeBoundClass> info) {
     if (isDefinitelyTopLevel(sym)) {
       return null;
@@ -537,15 +504,13 @@ public interface TypeBoundClass extends HeaderBoundClass {
     return bound != null ? bound.owner() : null;
   }
 
-  /** Returns true if the class is a top-level class. */
+  /// Returns true if the class is a top-level class.
   static boolean isTopLevel(ClassSymbol sym, Supplier<@Nullable TypeBoundClass> info) {
     return owner(sym, info) == null;
   }
 
-  /**
-   * Returns the enclosing instance class of {@code sym} if it is a non-static inner class, or
-   * {@code null} if {@code sym} is a top-level or static nested class.
-   */
+  /// Returns the enclosing instance class of `sym` if it is a non-static inner class, or `null` if
+  /// `sym` is a top-level or static nested class.
   static @Nullable ClassSymbol enclosingInstance(
       ClassSymbol sym, Supplier<@Nullable TypeBoundClass> info) {
     if (isDefinitelyTopLevel(sym)) {
@@ -561,9 +526,7 @@ public interface TypeBoundClass extends HeaderBoundClass {
     return null;
   }
 
-  /**
-   * Computes the canonical name of a class recursively from its enclosing class owner hierarchy.
-   */
+  /// Computes the canonical name of a class recursively from its enclosing class owner hierarchy.
   static String canonicalName(
       ClassSymbol sym,
       Supplier<@Nullable TypeBoundClass> info,
@@ -577,10 +540,8 @@ public interface TypeBoundClass extends HeaderBoundClass {
     return ownerCanonical + "." + simple;
   }
 
-  /**
-   * Returns the simple name of a class from its declared AST or bytecode attribute, avoiding naive
-   * string splitting on '$'.
-   */
+  /// Returns the simple name of a class from its declared AST or bytecode attribute, avoiding naive
+  /// string splitting on '$'.
   static String simpleName(ClassSymbol sym, Supplier<@Nullable TypeBoundClass> info) {
     ClassSymbol owner = owner(sym, info);
     return owner == null

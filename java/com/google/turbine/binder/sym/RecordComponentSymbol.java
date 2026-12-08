@@ -20,7 +20,7 @@ import com.google.errorprone.annotations.Immutable;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/** A record component symbol. */
+/// A record component symbol.
 @Immutable
 public class RecordComponentSymbol implements Symbol {
   private final ClassSymbol owner;
@@ -31,12 +31,12 @@ public class RecordComponentSymbol implements Symbol {
     this.name = name;
   }
 
-  /** The enclosing class. */
+  /// The enclosing class.
   public ClassSymbol owner() {
     return owner;
   }
 
-  /** The parameter name. */
+  /// The parameter name.
   public String name() {
     return name;
   }

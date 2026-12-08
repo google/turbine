@@ -36,10 +36,8 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 
-/**
- * A test that compiles inputs with javac, canonicalizes the output, and asserts that it matches the
- * golden `.expected` file.
- */
+/// A test that compiles inputs with javac, canonicalizes the output, and asserts that it matches
+/// the golden `.expected` file.
 @RunWith(TestParameterInjector.class)
 public class JavacIntegrationTest {
 

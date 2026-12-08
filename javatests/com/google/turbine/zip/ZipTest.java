@@ -50,7 +50,7 @@ import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
-/** {@link Zip}Test */
+/// [Zip]Test
 @RunWith(JUnit4.class)
 public class ZipTest {
 

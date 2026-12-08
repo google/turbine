@@ -36,10 +36,10 @@ import com.google.turbine.tree.Tree.ClassTy;
 import java.util.LinkedHashMap;
 import org.jspecify.annotations.Nullable;
 
-/** Type hierarchy binding. */
+/// Type hierarchy binding.
 public class HierarchyBinder {
 
-  /** Binds the type hierarchy (superclasses and interfaces) for a single class. */
+  /// Binds the type hierarchy (superclasses and interfaces) for a single class.
   public static SourceHeaderBoundClass bind(
       TurbineLogWithSource log,
       ClassSymbol origin,
@@ -114,10 +114,8 @@ public class HierarchyBinder {
         base, superclass, interfaces.build(), ImmutableMap.copyOf(typeParameters));
   }
 
-  /**
-   * Resolves the {@link ClassSymbol} for the given {@link Tree.ClassTy}, with handling for
-   * non-canonical qualified type names.
-   */
+  /// Resolves the [ClassSymbol] for the given [Tree.ClassTy], with handling for non-canonical
+  /// qualified type names.
   private @Nullable ClassSymbol resolveClass(Tree.ClassTy ty) {
     // flatten a left-recursive qualified type name to its component simple names
     // e.g. Foo<Bar>.Baz -> ["Foo", "Bar"]
@@ -157,7 +155,7 @@ public class HierarchyBinder {
     return next;
   }
 
-  /** Resolve a qualified type name to a symbol. */
+  /// Resolve a qualified type name to a symbol.
   private @Nullable LookupResult lookup(Tree tree, LookupKey lookup) {
     // Handle any lexically enclosing class declarations (if we're binding a member class).
     // We could build out scopes for this, but it doesn't seem worth it. (And sharing the scopes

@@ -16,12 +16,10 @@
 
 package com.google.turbine.model;
 
-/**
- * Access bits.
- *
- * <p>See tables 4.1-A, 4.5-A, 4.6-A, and 4.7.6-A in JVMS 4:
- * https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html
- */
+/// Access bits.
+///
+/// See tables 4.1-A, 4.5-A, 4.6-A, and 4.7.6-A in JVMS 4:
+/// https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html
 public final class TurbineFlag {
   public static final int ACC_PUBLIC = 0x0001;
   public static final int ACC_PRIVATE = 0x0002;
@@ -50,19 +48,19 @@ public final class TurbineFlag {
 
   // TODO(cushon): the rest of these aren't spec'd access bits, put them somewhere else?
 
-  /** Default methods. */
+  /// Default methods.
   public static final int ACC_DEFAULT = 1 << 16;
 
-  /** Enum constants with class bodies. */
+  /// Enum constants with class bodies.
   public static final int ACC_ENUM_IMPL = 1 << 17;
 
-  /** Synthetic constructors (e.g. of inner classes and enums). */
+  /// Synthetic constructors (e.g. of inner classes and enums).
   public static final int ACC_SYNTH_CTOR = 1 << 18;
 
   public static final int ACC_SEALED = 1 << 19;
   public static final int ACC_NON_SEALED = 1 << 20;
 
-  /** Compact record constructor. */
+  /// Compact record constructor.
   public static final int ACC_COMPACT_CTOR = 1 << 21;
 
   private TurbineFlag() {}

@@ -25,10 +25,8 @@ import org.objectweb.asm.util.Printer;
 import org.objectweb.asm.util.Textifier;
 import org.objectweb.asm.util.TraceClassVisitor;
 
-/**
- * ASM-based test utilities, in their own class mostly to avoid namespace issues with e.g. {@link
- * com.google.turbine.bytecode.ClassReader}.
- */
+/// ASM-based test utilities, in their own class mostly to avoid namespace issues with e.g.
+/// [com.google.turbine.bytecode.ClassReader].
 public final class AsmUtils {
 
   private static final int MAX_ASM_VERSION = getMaxAsmVersion();

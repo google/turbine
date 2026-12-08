@@ -52,7 +52,7 @@ import com.google.turbine.tree.TurbineModifier;
 import com.google.turbine.type.AnnoInfo;
 import java.util.Optional;
 
-/** Binding pass for modules. */
+/// Binding pass for modules.
 public class ModuleBinder {
 
   public static SourceModuleInfo bind(

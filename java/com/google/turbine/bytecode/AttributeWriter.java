@@ -38,7 +38,7 @@ import com.google.turbine.bytecode.ClassFile.TypeAnnotationInfo;
 import com.google.turbine.model.Const;
 import java.util.List;
 
-/** Writer {@link Attribute}s to bytecode. */
+/// Writer [Attribute]s to bytecode.
 public class AttributeWriter {
 
   private final ConstantPool pool;
@@ -47,7 +47,7 @@ public class AttributeWriter {
     this.pool = pool;
   }
 
-  /** Writes a single attribute. */
+  /// Writes a single attribute.
   public void write(ByteArrayDataOutput output, Attribute attribute) {
     switch (attribute.kind()) {
       case SIGNATURE -> writeSignatureAttribute(output, (Signature) attribute);

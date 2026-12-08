@@ -21,7 +21,7 @@ import com.google.common.base.Suppliers;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/** A source file. */
+/// A source file.
 public class SourceFile {
 
   private final String path;
@@ -38,22 +38,22 @@ public class SourceFile {
     this.source = source;
   }
 
-  /** The path. */
+  /// The path.
   public String path() {
     return path;
   }
 
-  /** The source. */
+  /// The source.
   public String source() {
     return source.get();
   }
 
-  /** Returns a substring of the source, memoizing the source in {@link #lineMap()}. */
+  /// Returns a substring of the source, memoizing the source in [#lineMap()].
   public String substring(int beginIndex, int endIndex) {
     return lineMap().source().substring(beginIndex, endIndex);
   }
 
-  /** Returns a memoized {@link LineMap} for this source file. */
+  /// Returns a memoized [LineMap] for this source file.
   public LineMap lineMap() {
     return lineMap.get();
   }

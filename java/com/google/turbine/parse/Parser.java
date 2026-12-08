@@ -66,11 +66,9 @@ import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A parser for the subset of Java required for header compilation.
- *
- * <p>See JLS 19: https://docs.oracle.com/javase/specs/jls/se8/html/jls-19.html
- */
+/// A parser for the subset of Java required for header compilation.
+///
+/// See JLS 19: https://docs.oracle.com/javase/specs/jls/se8/html/jls-19.html
 public class Parser {
 
   private static final String CTOR_NAME = "<init>";
@@ -84,19 +82,15 @@ public class Parser {
     return parse(new SourceFile(null, source));
   }
 
-  /**
-   * Parses {@code source} with a new {@link StringCache}. Callers that parse multiple files should
-   * use {@link #parse(SourceFile, StringCache)} to share a cache between them.
-   */
+  /// Parses `source` with a new [StringCache]. Callers that parse multiple files should use
+  /// [#parse(SourceFile, StringCache)] to share a cache between them.
   public static CompUnit parse(SourceFile source) {
     return parse(source, new StringCache());
   }
 
-  /**
-   * Parses {@code source}, using {@code stringCache} to deduplicate identifiers. Sharing a cache
-   * across the files of a compilation avoids allocating a separate copy of each identifier for
-   * every file it appears in.
-   */
+  /// Parses `source`, using `stringCache` to deduplicate identifiers. Sharing a cache across the
+  /// files of a compilation avoids allocating a separate copy of each identifier for every file it
+  /// appears in.
   public static CompUnit parse(SourceFile source, StringCache stringCache) {
     return new Parser(new StreamLexer(new UnicodeEscapePreprocessor(source), stringCache))
         .compilationUnit();
@@ -108,7 +102,7 @@ public class Parser {
     this.position = lexer.position();
   }
 
-  /** The access modifiers, annotations, and javadoc for a declaration. */
+  /// The access modifiers, annotations, and javadoc for a declaration.
   record Modifiers(
       EnumSet<TurbineModifier> access, ImmutableList<Anno> annos, TurbineJavadoc javadoc) {}
 
@@ -1083,13 +1077,11 @@ public class Parser {
         modifiers.javadoc());
   }
 
-  /**
-   * Given a base {@code type} and some number of {@code extra} c-style array dimension specifiers,
-   * construct a new array type.
-   *
-   * <p>For reasons that are unclear from the spec, {@code int @A [] x []} is equivalent to {@code
-   * int [] @A [] x}, not {@code int @A [] [] x}.
-   */
+  /// Given a base `type` and some number of `extra` c-style array dimension specifiers, construct a
+  /// new array type.
+  ///
+  /// For reasons that are unclear from the spec, `int @A [] x []` is equivalent to `int [] @A []
+  /// x`, not `int @A [] [] x`.
   private Tree.Type extraDims(Tree.Type ty) {
     return maybeDims(ty);
   }

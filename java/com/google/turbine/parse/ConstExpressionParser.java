@@ -34,7 +34,7 @@ import com.google.turbine.tree.TurbineOperatorKind;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
-/** A parser for compile-time constant expressions. */
+/// A parser for compile-time constant expressions.
 public class ConstExpressionParser {
 
   Token token;
@@ -248,7 +248,7 @@ public class ConstExpressionParser {
     return new Tree.ArrayInit(pos, exprs.build());
   }
 
-  /** Finish hex, decimal, octal, and binary integer literals (see JLS 3.10.1). */
+  /// Finish hex, decimal, octal, and binary integer literals (see JLS 3.10.1).
   private Expression finishLiteral(TurbineConstantTypeKind kind, boolean negate) {
     int pos = position;
     String text = ident().value();
@@ -332,11 +332,9 @@ public class ConstExpressionParser {
     return Character.isDigit(next) || next == '_';
   }
 
-  /**
-   * Parse the string as a signed long.
-   *
-   * <p>{@link Long#parseLong} doesn't accept {@link Long#MIN_VALUE}.
-   */
+  /// Parse the string as a signed long.
+  ///
+  /// [Long#parseLong] doesn't accept [Long#MIN_VALUE].
   private long parseLong(String text, int radix) {
     long r = 0;
     boolean neg = text.startsWith("-");

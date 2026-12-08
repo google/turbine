@@ -29,7 +29,7 @@ import com.google.turbine.type.Type.ClassTy;
 import com.google.turbine.type.Type.TyKind;
 import org.jspecify.annotations.Nullable;
 
-/** A HeaderBoundClass for classes compiled from source. */
+/// A HeaderBoundClass for classes compiled from source.
 public class SourceTypeBoundClass implements TypeBoundClass {
 
   private final TurbineTyKind kind;
@@ -146,19 +146,19 @@ public class SourceTypeBoundClass implements TypeBoundClass {
     return interfaceTypes;
   }
 
-  /** The super-class type. */
+  /// The super-class type.
   @Override
   public @Nullable Type superClassType() {
     return superClassType;
   }
 
-  /** The record components. */
+  /// The record components.
   @Override
   public ImmutableList<RecordComponentInfo> components() {
     return components;
   }
 
-  /** Declared methods. */
+  /// Declared methods.
   @Override
   public ImmutableList<MethodInfo> methods() {
     return methods;
@@ -169,13 +169,13 @@ public class SourceTypeBoundClass implements TypeBoundClass {
     return annotationMetadata;
   }
 
-  /** Declared fields. */
+  /// Declared fields.
   @Override
   public ImmutableList<FieldInfo> fields() {
     return fields;
   }
 
-  /** Declared type parameters. */
+  /// Declared type parameters.
   @Override
   public ImmutableMap<TyVarSymbol, TyVarInfo> typeParameterTypes() {
     return typeParameterTypes;
@@ -186,20 +186,18 @@ public class SourceTypeBoundClass implements TypeBoundClass {
     return annotations;
   }
 
-  /** The source file. */
+  /// The source file.
   public SourceFile source() {
     return source;
   }
 
-  /**
-   * The class declaration, or {@code null} if it was dropped after binding because no annotation
-   * processors will run.
-   */
+  /// The class declaration, or `null` if it was dropped after binding because no annotation
+  /// processors will run.
   public Tree.@Nullable TyDecl decl() {
     return decl;
   }
 
-  /** The position of the class declaration. */
+  /// The position of the class declaration.
   public int position() {
     return position;
   }

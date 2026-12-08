@@ -24,7 +24,7 @@ import com.google.turbine.model.TurbineTyKind;
 import com.google.turbine.tree.Tree;
 import org.jspecify.annotations.Nullable;
 
-/** A {@link BoundClass} that corresponds to a source file being compiled. */
+/// A [BoundClass] that corresponds to a source file being compiled.
 public class SourceBoundClass implements BoundClass {
   private final ClassSymbol sym;
   private final @Nullable ClassSymbol owner;
@@ -47,23 +47,19 @@ public class SourceBoundClass implements BoundClass {
     this.decl = decl;
   }
 
-  /**
-   * The class declaration.
-   *
-   * <p>Must not be called after {@link #clearDecl}, which {@code TypeBinder} calls once it has
-   * finished binding the class when declarations are not retained.
-   */
+  /// The class declaration.
+  ///
+  /// Must not be called after [#clearDecl], which `TypeBinder` calls once it has finished binding
+  /// the class when declarations are not retained.
   public Tree.TyDecl decl() {
     return requireNonNull(decl);
   }
 
-  /**
-   * Drops the reference to the declaration's AST so it can be garbage collected.
-   *
-   * <p>This is called by {@code TypeBinder} once it has finished binding this class, if no
-   * annotation processors will run. After that, {@link #decl()} must not be called; later phases
-   * must use the declaration retained in the {@link SourceTypeBoundClass} (if any) instead.
-   */
+  /// Drops the reference to the declaration's AST so it can be garbage collected.
+  ///
+  /// This is called by `TypeBinder` once it has finished binding this class, if no annotation
+  /// processors will run. After that, [#decl()] must not be called; later phases must use the
+  /// declaration retained in the [SourceTypeBoundClass] (if any) instead.
   public void clearDecl() {
     this.decl = null;
   }

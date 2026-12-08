@@ -33,40 +33,38 @@ import java.util.Arrays;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** JLS 4 types. */
+/// JLS 4 types.
 public interface Type {
 
-  /** A type kind. */
+  /// A type kind.
   enum TyKind {
-    /** A primitive type. */
+    /// A primitive type.
     PRIM_TY,
-    /**
-     * The void type.
-     *
-     * <p>It isn't actually a type in the spec, but it's included here for convenience.
-     */
+    /// The void type.
+    ///
+    /// It isn't actually a type in the spec, but it's included here for convenience.
     VOID_TY,
-    /** A class type. */
+    /// A class type.
     CLASS_TY,
-    /** An array type. */
+    /// An array type.
     ARRAY_TY,
-    /** A type variable type. */
+    /// A type variable type.
     TY_VAR,
-    /** A wildcard type. */
+    /// A wildcard type.
     WILD_TY,
-    /** An intersection type. */
+    /// An intersection type.
     INTERSECTION_TY,
-    /** A method type. */
+    /// A method type.
     METHOD_TY,
 
     ERROR_TY,
     NONE_TY,
   }
 
-  /** The type kind. */
+  /// The type kind.
   TyKind tyKind();
 
-  /** The void type. */
+  /// The void type.
   Type VOID =
       new Type() {
         @Override
@@ -80,7 +78,7 @@ public interface Type {
         }
       };
 
-  /** The void type. */
+  /// The void type.
   Type NONE =
       new Type() {
         @Override
@@ -94,29 +92,25 @@ public interface Type {
         }
       };
 
-  /**
-   * A class type.
-   *
-   * <p>Qualified types (e.g. {@code OuterClass<Foo>.InnerClass<Bar>}) are repesented as a list
-   * {@link SimpleClassTy}s (enclosing types first), each of which contains a {@link ClassSymbol}
-   * and an optional list of type arguments.
-   */
+  /// A class type.
+  ///
+  /// Qualified types (e.g. `OuterClass<Foo>.InnerClass<Bar>`) are repesented as a list
+  /// [SimpleClassTy]s (enclosing types first), each of which contains a [ClassSymbol] and an
+  /// optional list of type arguments.
   @AutoValue
   abstract class ClassTy implements Type {
 
-    /**
-     * The {@link ClassTy} for {@code java.lang.Object}. There's nothing special about this
-     * instance, it's just to avoid some boilerplate.
-     */
+    /// The [ClassTy] for `java.lang.Object`. There's nothing special about this instance, it's just
+    /// to avoid some boilerplate.
     public static final ClassTy OBJECT = asNonParametricClassTy(ClassSymbol.OBJECT);
 
-    /** The {@link ClassTy} for {@code java.lang.String}. */
+    /// The [ClassTy] for `java.lang.String`.
     public static final ClassTy STRING = asNonParametricClassTy(ClassSymbol.STRING);
 
     public static final ClassTy CLONEABLE = asNonParametricClassTy(ClassSymbol.CLONEABLE);
     public static final ClassTy SERIALIZABLE = asNonParametricClassTy(ClassSymbol.SERIALIZABLE);
 
-    /** Returns a {@link ClassTy} with no type arguments for the given {@link ClassSymbol}. */
+    /// Returns a [ClassTy] with no type arguments for the given [ClassSymbol].
     public static ClassTy asNonParametricClassTy(ClassSymbol i) {
       return ClassTy.create(
           Arrays.asList(SimpleClassTy.create(i, ImmutableList.of(), ImmutableList.of())));
@@ -133,7 +127,7 @@ public interface Type {
       return TyKind.CLASS_TY;
     }
 
-    /** The class symbol. */
+    /// The class symbol.
     public ClassSymbol sym() {
       return classes().getLast().sym();
     }
@@ -171,7 +165,7 @@ public interface Type {
       return sb.toString();
     }
 
-    /** One element of a qualified {@link ClassTy}. */
+    /// One element of a qualified [ClassTy].
     @AutoValue
     public abstract static class SimpleClassTy {
 
@@ -180,13 +174,13 @@ public interface Type {
         return new AutoValue_Type_ClassTy_SimpleClassTy(sym, targs, annos);
       }
 
-      /** The class symbol of the element. */
+      /// The class symbol of the element.
       public abstract ClassSymbol sym();
 
-      /** The type arguments. */
+      /// The type arguments.
       public abstract ImmutableList<Type> targs();
 
-      /** The type annotations. */
+      /// The type annotations.
       public abstract ImmutableList<AnnoInfo> annos();
 
       @Memoized
@@ -230,7 +224,7 @@ public interface Type {
     }
   }
 
-  /** An array type. */
+  /// An array type.
   @AutoValue
   abstract class ArrayTy implements Type {
 
@@ -238,7 +232,7 @@ public interface Type {
       return new AutoValue_Type_ArrayTy(elem, annos);
     }
 
-    /** The element type of the array. */
+    /// The element type of the array.
     public abstract Type elementType();
 
     @Override
@@ -246,7 +240,7 @@ public interface Type {
       return TyKind.ARRAY_TY;
     }
 
-    /** The type annotations. */
+    /// The type annotations.
     public abstract ImmutableList<AnnoInfo> annos();
 
     @Override
@@ -277,7 +271,7 @@ public interface Type {
     public abstract int hashCode();
   }
 
-  /** A type variable. */
+  /// A type variable.
   @AutoValue
   abstract class TyVar implements Type {
 
@@ -285,7 +279,7 @@ public interface Type {
       return new AutoValue_Type_TyVar(sym, annos);
     }
 
-    /** The type variable's symbol. */
+    /// The type variable's symbol.
     public abstract TyVarSymbol sym();
 
     @Override
@@ -304,7 +298,7 @@ public interface Type {
       return sb.toString();
     }
 
-    /** The type annotations. */
+    /// The type annotations.
     public abstract ImmutableList<AnnoInfo> annos();
 
     @Memoized
@@ -312,7 +306,7 @@ public interface Type {
     public abstract int hashCode();
   }
 
-  /** A primitive type. */
+  /// A primitive type.
   // TODO: cushon - consider renaming this, since it models things like String and null that can
   // appear as constants and not primitives.
   @AutoValue
@@ -322,7 +316,7 @@ public interface Type {
       return new AutoValue_Type_PrimTy(tykind, annos);
     }
 
-    /** The primtive type kind. */
+    /// The primtive type kind.
     public abstract TurbineConstantTypeKind primkind();
 
     @Override
@@ -330,7 +324,7 @@ public interface Type {
       return TyKind.PRIM_TY;
     }
 
-    /** The type annotations. */
+    /// The type annotations.
     public abstract ImmutableList<AnnoInfo> annos();
 
     @Override
@@ -349,7 +343,7 @@ public interface Type {
     public abstract int hashCode();
   }
 
-  /** A wildcard type, valid only inside (possibly nested) type arguments. */
+  /// A wildcard type, valid only inside (possibly nested) type arguments.
   abstract class WildTy implements Type {
 
     public enum BoundKind {
@@ -362,7 +356,7 @@ public interface Type {
 
     public abstract Type bound();
 
-    /** The type annotations. */
+    /// The type annotations.
     public abstract ImmutableList<AnnoInfo> annotations();
 
     @Override
@@ -371,7 +365,7 @@ public interface Type {
     }
   }
 
-  /** An upper-bounded wildcard type. */
+  /// An upper-bounded wildcard type.
   @AutoValue
   abstract class WildUpperBoundedTy extends WildTy {
 
@@ -379,7 +373,7 @@ public interface Type {
       return new AutoValue_Type_WildUpperBoundedTy(annotations, bound);
     }
 
-    /** The upper bound. */
+    /// The upper bound.
     @Override
     public abstract Type bound();
 
@@ -405,7 +399,7 @@ public interface Type {
     public abstract int hashCode();
   }
 
-  /** An lower-bounded wildcard type. */
+  /// An lower-bounded wildcard type.
   @AutoValue
   abstract class WildLowerBoundedTy extends WildTy {
 
@@ -413,7 +407,7 @@ public interface Type {
       return new AutoValue_Type_WildLowerBoundedTy(annotations, bound);
     }
 
-    /** The lower bound. */
+    /// The lower bound.
     @Override
     public abstract Type bound();
 
@@ -439,7 +433,7 @@ public interface Type {
     public abstract int hashCode();
   }
 
-  /** An unbounded wildcard type. */
+  /// An unbounded wildcard type.
   @AutoValue
   abstract class WildUnboundedTy extends WildTy {
 
@@ -473,7 +467,7 @@ public interface Type {
     public abstract int hashCode();
   }
 
-  /** An intersection type. */
+  /// An intersection type.
   @AutoValue
   abstract class IntersectionTy implements Type {
 
@@ -498,7 +492,7 @@ public interface Type {
     }
   }
 
-  /** A method type. */
+  /// A method type.
   @AutoValue
   abstract class MethodTy implements Type {
 
@@ -506,7 +500,7 @@ public interface Type {
 
     public abstract Type returnType();
 
-    /** The type of the receiver parameter (see JLS 8.4.1). */
+    /// The type of the receiver parameter (see JLS 8.4.1).
     public abstract @Nullable Type receiverType();
 
     public abstract ImmutableList<Type> parameters();
@@ -547,18 +541,15 @@ public interface Type {
     public abstract int hashCode();
   }
 
-  /** An error type. */
+  /// An error type.
   final class ErrorTy implements Type {
 
-    /**
-     * One element of a qualified {@link ErrorTy}.
-     *
-     * @param name the simple name of this segment
-     * @param targs the type arguments on this segment
-     * @param annos the type annotations on this segment
-     * @param sym the resolved class symbol for a resolved prefix segment, or {@code null} if
-     *     unresolved
-     */
+    /// One element of a qualified [ErrorTy].
+    ///
+    /// @param name the simple name of this segment
+    /// @param targs the type arguments on this segment
+    /// @param annos the type annotations on this segment
+    /// @param sym the resolved class symbol for a resolved prefix segment, or `null` if unresolved
     public record SimpleErrorTy(
         String name,
         ImmutableList<Type> targs,
@@ -575,10 +566,8 @@ public interface Type {
       return classes.getLast().name();
     }
 
-    /**
-     * Best-effort syntactic context for use in diagnostics or by annotation processors. This may be
-     * a simple or qualified name; it is not a canonical qualified name.
-     */
+    /// Best-effort syntactic context for use in diagnostics or by annotation processors. This may
+    /// be a simple or qualified name; it is not a canonical qualified name.
     public String qualifiedName() {
       List<String> names = new ArrayList<>();
       for (SimpleErrorTy simple : classes) {

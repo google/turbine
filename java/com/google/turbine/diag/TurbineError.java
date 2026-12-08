@@ -22,10 +22,10 @@ import com.google.common.collect.ImmutableList;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import javax.tools.Diagnostic;
 
-/** A compilation error. */
+/// A compilation error.
 public class TurbineError extends Error {
 
-  /** A diagnostic kind. */
+  /// A diagnostic kind.
   public enum ErrorKind {
     UNEXPECTED_INPUT("unexpected input: %s"),
     UNEXPECTED_IDENTIFIER("unexpected identifier '%s'"),
@@ -79,24 +79,20 @@ public class TurbineError extends Error {
     }
   }
 
-  /**
-   * Formats a diagnostic.
-   *
-   * @param source the current source file
-   * @param kind the error kind
-   * @param args format args
-   */
+  /// Formats a diagnostic.
+  ///
+  /// @param source the current source file
+  /// @param kind the error kind
+  /// @param args format args
   public static TurbineError format(SourceFile source, ErrorKind kind, Object... args) {
     return new TurbineError(ImmutableList.of(TurbineDiagnostic.format(source, kind, args)));
   }
 
-  /**
-   * Formats a diagnostic.
-   *
-   * @param position the diagnostic position
-   * @param kind the error kind
-   * @param args format args
-   */
+  /// Formats a diagnostic.
+  ///
+  /// @param position the diagnostic position
+  /// @param kind the error kind
+  /// @param args format args
   public static TurbineError format(
       SourceFile source, int position, ErrorKind kind, Object... args) {
     return new TurbineError(

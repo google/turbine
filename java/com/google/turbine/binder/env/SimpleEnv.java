@@ -23,7 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/** A simple {@link ImmutableMap}-backed {@link Env}. */
+/// A simple [ImmutableMap]-backed [Env].
 public class SimpleEnv<K extends Symbol, V> implements Env<K, V> {
 
   private final ImmutableMap<K, V> map;
@@ -40,7 +40,7 @@ public class SimpleEnv<K extends Symbol, V> implements Env<K, V> {
     return map;
   }
 
-  /** A builder for {@link SimpleEnv}static. */
+  /// A builder for [SimpleEnv]static.
   public static class Builder<K extends Symbol, V> {
     private final Map<K, V> map = new LinkedHashMap<>();
 

@@ -66,30 +66,28 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Constant expression evaluation.
- *
- * <p>This class requires strict floating point operations. In Java SE 17 and later, the Java SE
- * Platform always requires strict evaluation of floating-point expressions.
- */
+/// Constant expression evaluation.
+///
+/// This class requires strict floating point operations. In Java SE 17 and later, the Java SE
+/// Platform always requires strict evaluation of floating-point expressions.
 public class ConstEvaluator {
 
-  /** The symbol of the originating class, for visibility checks. */
+  /// The symbol of the originating class, for visibility checks.
   private final @Nullable ClassSymbol origin;
 
-  /** The symbol of the enclosing class, for lexical field lookups. */
+  /// The symbol of the enclosing class, for lexical field lookups.
   private final @Nullable ClassSymbol owner;
 
-  /** Member imports of the enclosing compilation unit. */
+  /// Member imports of the enclosing compilation unit.
   private final MemberImportIndex memberImports;
 
-  /** The current source file. */
+  /// The current source file.
   private final SourceFile source;
 
-  /** The constant variable environment. */
+  /// The constant variable environment.
   private final Env<FieldSymbol, Const.Value> values;
 
-  /** The class environment. */
+  /// The class environment.
   private final CompoundEnv<ClassSymbol, TypeBoundClass> env;
 
   private final Scope scope;
@@ -116,12 +114,10 @@ public class ConstEvaluator {
     this.log = log;
   }
 
-  /**
-   * Evaluates the given expression's value.
-   *
-   * <p>Returns {@code null} if the expression couldn't be evaluated as a compile-time constant,
-   * including if the expression was a literal {@code null} (which is not a compile-time constant).
-   */
+  /// Evaluates the given expression's value.
+  ///
+  /// Returns `null` if the expression couldn't be evaluated as a compile-time constant, including
+  /// if the expression was a literal `null` (which is not a compile-time constant).
   public @Nullable Const eval(Tree t) {
     return switch (t.kind()) {
       case LITERAL -> {
@@ -149,7 +145,7 @@ public class ConstEvaluator {
     };
   }
 
-  /** Evaluates a class literal. */
+  /// Evaluates a class literal.
   Const evalClassLiteral(ClassLiteral t) {
     return new TurbineClassValue(evalClassLiteralType(t.type()));
   }
@@ -165,15 +161,13 @@ public class ConstEvaluator {
     };
   }
 
-  /**
-   * Resolves the {@link ClassSymbol} for the given {@link Tree.ClassTy}, with handling for
-   * non-canonical qualified type names.
-   *
-   * <p>Similar to {@code HierarchyBinder#resolveClass}, except we can't unconditionally consider
-   * members of the current class (e.g. when binding constants inside annotations on that class),
-   * and when we do want to consider members we can rely on them being in the current scope (it
-   * isn't completed during the hierarchy phase).
-   */
+  /// Resolves the [ClassSymbol] for the given [Tree.ClassTy], with handling for non-canonical
+  /// qualified type names.
+  ///
+  /// Similar to `HierarchyBinder#resolveClass`, except we can't unconditionally consider members of
+  /// the current class (e.g. when binding constants inside annotations on that class), and when we
+  /// do want to consider members we can rely on them being in the current scope (it isn't completed
+  /// during the hierarchy phase).
   private Type resolveClass(ClassTy classTy) {
     ImmutableList<Ident> flat = classTy.qualifiedName();
     LookupResult result = scope.lookup(new LookupKey(flat));
@@ -200,7 +194,7 @@ public class ConstEvaluator {
     return next;
   }
 
-  /** Evaluates a reference to another constant variable. */
+  /// Evaluates a reference to another constant variable.
   @Nullable Const evalConstVar(ConstVarName t) {
     FieldInfo field = resolveField(t);
     if (field == null) {
@@ -223,17 +217,15 @@ public class ConstEvaluator {
     return field;
   }
 
-  /**
-   * Resolves a field reference in a constant expression, or returns {@code null} if the field can't
-   * be resolved.
-   *
-   * @param env the class environment
-   * @param origin the symbol of the originating class, for visibility checks
-   * @param owner the symbol of the enclosing class, for lexical field lookups
-   * @param memberImports the member imports of the enclosing compilation unit
-   * @param scope the scope to resolve qualified names in
-   * @param t the field reference
-   */
+  /// Resolves a field reference in a constant expression, or returns `null` if the field can't be
+  /// resolved.
+  ///
+  /// @param env the class environment
+  /// @param origin the symbol of the originating class, for visibility checks
+  /// @param owner the symbol of the enclosing class, for lexical field lookups
+  /// @param memberImports the member imports of the enclosing compilation unit
+  /// @param scope the scope to resolve qualified names in
+  /// @param t the field reference
   static @Nullable FieldInfo resolveField(
       CompoundEnv<ClassSymbol, TypeBoundClass> env,
       @Nullable ClassSymbol origin,
@@ -299,7 +291,7 @@ public class ConstEvaluator {
     return Resolve.resolveField(env, origin, sym, result.remaining().getLast());
   }
 
-  /** Search for constant variables in lexically enclosing scopes. */
+  /// Search for constant variables in lexically enclosing scopes.
   private static @Nullable FieldInfo lexicalField(
       Env<ClassSymbol, TypeBoundClass> env,
       @Nullable ClassSymbol origin,
@@ -316,7 +308,7 @@ public class ConstEvaluator {
     return null;
   }
 
-  /** Casts the value to the given type. */
+  /// Casts the value to the given type.
   private Const cast(int position, Type ty, Const value) {
     checkNotNull(value);
     return switch (ty.tyKind()) {
@@ -331,7 +323,7 @@ public class ConstEvaluator {
     };
   }
 
-  /** Casts the constant value to the given type. */
+  /// Casts the constant value to the given type.
   Const.Value coerce(int position, Const.Value value, TurbineConstantTypeKind kind) {
     return switch (kind) {
       case BYTE -> asByte(position, value);
@@ -723,7 +715,7 @@ public class ConstEvaluator {
     };
   }
 
-  /** Returns true if the value is an integer or long zero. */
+  /// Returns true if the value is an integer or long zero.
   private static boolean isIntegralZero(Const.Value value) {
     return switch (value) {
       case Const.IntValue v -> v.value() == 0;
@@ -1055,10 +1047,8 @@ public class ConstEvaluator {
     return result.build();
   }
 
-  /**
-   * Evaluates annotation arguments given the symbol of the annotation declaration and a list of
-   * expression trees.
-   */
+  /// Evaluates annotation arguments given the symbol of the annotation declaration and a list of
+  /// expression trees.
   AnnoInfo evaluateAnnotation(AnnoInfo info) {
     // bail if annotation has not been resolved
     if (info.sym() == null) {

@@ -20,10 +20,10 @@ import com.google.common.collect.ImmutableList;
 import com.google.turbine.model.TurbineConstantTypeKind;
 import org.jspecify.annotations.Nullable;
 
-/** JVMS 4.7.9.1 signatures. */
+/// JVMS 4.7.9.1 signatures.
 public final class Sig {
 
-  /** A JVMS 4.7.9.1 ClassSignature. */
+  /// A JVMS 4.7.9.1 ClassSignature.
   public static class ClassSig {
 
     private final ImmutableList<TyParamSig> tyParams;
@@ -39,23 +39,23 @@ public final class Sig {
       this.interfaces = interfaces;
     }
 
-    /** Formal type parameters. */
+    /// Formal type parameters.
     public ImmutableList<TyParamSig> tyParams() {
       return tyParams;
     }
 
-    /** The super class. */
+    /// The super class.
     public ClassTySig superClass() {
       return superClass;
     }
 
-    /** The interface list. */
+    /// The interface list.
     public ImmutableList<ClassTySig> interfaces() {
       return interfaces;
     }
   }
 
-  /** A JVMS 4.7.9.1 FormalTypeParameter. */
+  /// A JVMS 4.7.9.1 FormalTypeParameter.
   public static class TyParamSig {
 
     private final String name;
@@ -69,23 +69,23 @@ public final class Sig {
       this.interfaceBounds = interfaceBounds;
     }
 
-    /** A single class upper-bound, or {@code null}. */
+    /// A single class upper-bound, or `null`.
     public @Nullable TySig classBound() {
       return classBound;
     }
 
-    /** Interface upper-bounds. */
+    /// Interface upper-bounds.
     public ImmutableList<TySig> interfaceBounds() {
       return interfaceBounds;
     }
 
-    /** The name of the type parameter. */
+    /// The name of the type parameter.
     public String name() {
       return name;
     }
   }
 
-  /** A JVMS 4.7.9.1 ClassTypeSignature. */
+  /// A JVMS 4.7.9.1 ClassTypeSignature.
   public static class ClassTySig extends TySig {
 
     private final String pkg;
@@ -96,21 +96,19 @@ public final class Sig {
       this.classes = classes;
     }
 
-    /** The package name of the class. */
+    /// The package name of the class.
     public String pkg() {
       return pkg;
     }
 
-    /**
-     * A list of a simple names, containing at least one top-level type and possible repeated member
-     * class names. Each element may include type arguments.
-     *
-     * <p>It's possible for the top-level type to be a desugared nested class with no type
-     * arguments, in this case the first element is the simple name of the lowered type, e.g. in
-     * {@code Foo$Bar<X>.<Y>} the first element may be an nested class {@code Bar} with an enclosing
-     * type {@code Foo}, but it may also be a top-level class that was named {@code Foo$Bar} in
-     * source. The signature is the same either way.
-     */
+    /// A list of a simple names, containing at least one top-level type and possible repeated
+    /// member class names. Each element may include type arguments.
+    ///
+    /// It's possible for the top-level type to be a desugared nested class with no type arguments,
+    /// in this case the first element is the simple name of the lowered type, e.g. in
+    /// `Foo$Bar<X>.<Y>` the first element may be an nested class `Bar` with an enclosing type
+    /// `Foo`, but it may also be a top-level class that was named `Foo$Bar` in source. The
+    /// signature is the same either way.
     public ImmutableList<SimpleClassTySig> classes() {
       return classes;
     }
@@ -121,7 +119,7 @@ public final class Sig {
     }
   }
 
-  /** A JVMS 4.7.9.1 SimpleClassTypeSignature. */
+  /// A JVMS 4.7.9.1 SimpleClassTypeSignature.
   public static class SimpleClassTySig {
 
     private final String simpleName;
@@ -132,36 +130,34 @@ public final class Sig {
       this.simpleName = simpleName;
     }
 
-    /** Type arguments. */
+    /// Type arguments.
     public ImmutableList<TySig> tyArgs() {
       return tyArgs;
     }
 
-    /** The simple name of the class. */
+    /// The simple name of the class.
     public String simpleName() {
       return simpleName;
     }
   }
 
-  /**
-   * A wildcard type.
-   *
-   * <p>Wildcard are represented as first class types, instead only allowing them as top-level type
-   * arguments. This diverges from the buggy grammar in JVMS 4.7.9.1, see:
-   * http://mail.openjdk.java.net/pipermail/compiler-dev/2016-October/010450.html
-   */
+  /// A wildcard type.
+  ///
+  /// Wildcard are represented as first class types, instead only allowing them as top-level type
+  /// arguments. This diverges from the buggy grammar in JVMS 4.7.9.1, see:
+  /// http://mail.openjdk.java.net/pipermail/compiler-dev/2016-October/010450.html
   public abstract static class WildTySig extends TySig {
-    /** A wildcard bound kind. */
+    /// A wildcard bound kind.
     public enum BoundKind {
-      /** An unbounded wildcard. */
+      /// An unbounded wildcard.
       NONE,
-      /** A lower-bounded wildcard. */
+      /// A lower-bounded wildcard.
       LOWER,
-      /** An upper-bounded wildcard. */
+      /// An upper-bounded wildcard.
       UPPER
     }
 
-    /** Returns the wildcard bound kind. */
+    /// Returns the wildcard bound kind.
     public abstract BoundKind boundKind();
 
     @Override
@@ -170,7 +166,7 @@ public final class Sig {
     }
   }
 
-  /** An upper-bounded wildcard. */
+  /// An upper-bounded wildcard.
   public static class UpperBoundTySig extends WildTySig {
 
     private final TySig bound;
@@ -179,7 +175,7 @@ public final class Sig {
       this.bound = bound;
     }
 
-    /** The upper bound. */
+    /// The upper bound.
     public TySig bound() {
       return bound;
     }
@@ -190,7 +186,7 @@ public final class Sig {
     }
   }
 
-  /** An lower-bounded wildcard. */
+  /// An lower-bounded wildcard.
   public static class LowerBoundTySig extends WildTySig {
 
     private final TySig bound;
@@ -199,7 +195,7 @@ public final class Sig {
       this.bound = bound;
     }
 
-    /** The lower bound. */
+    /// The lower bound.
     public TySig bound() {
       return bound;
     }
@@ -210,7 +206,7 @@ public final class Sig {
     }
   }
 
-  /** An unbounded wildcard. */
+  /// An unbounded wildcard.
   public static class WildTyArgSig extends WildTySig {
     @Override
     public BoundKind boundKind() {
@@ -218,7 +214,7 @@ public final class Sig {
     }
   }
 
-  /** A JVMS 4.7.9.1 ArrayTypeSignature. */
+  /// A JVMS 4.7.9.1 ArrayTypeSignature.
   public static class ArrayTySig extends TySig {
 
     private final TySig elementType;
@@ -227,7 +223,7 @@ public final class Sig {
       this.elementType = elementType;
     }
 
-    /** The element type. */
+    /// The element type.
     public TySig elementType() {
       return elementType;
     }
@@ -238,7 +234,7 @@ public final class Sig {
     }
   }
 
-  /** A JVMS 4.7.9.1 TypeVariableSignature. */
+  /// A JVMS 4.7.9.1 TypeVariableSignature.
   public static class TyVarSig extends TySig {
 
     public final String name;
@@ -247,7 +243,7 @@ public final class Sig {
       this.name = name;
     }
 
-    /** The name of the type variable. */
+    /// The name of the type variable.
     public String name() {
       return name;
     }
@@ -258,10 +254,10 @@ public final class Sig {
     }
   }
 
-  /** An abstract class for all JVMS 4.7.9.1 JavaTypeSignatures. */
+  /// An abstract class for all JVMS 4.7.9.1 JavaTypeSignatures.
   public abstract static class TySig {
 
-    /** The type kind. */
+    /// The type kind.
     public enum TySigKind {
       VOID_TY_SIG,
       BASE_TY_SIG,
@@ -271,11 +267,11 @@ public final class Sig {
       WILD_TY_SIG
     }
 
-    /** The type kind. */
+    /// The type kind.
     public abstract TySigKind kind();
   }
 
-  /** A JVMS 4.3.3 VoidDescriptor. */
+  /// A JVMS 4.3.3 VoidDescriptor.
   public static final TySig VOID =
       new TySig() {
         @Override
@@ -284,7 +280,7 @@ public final class Sig {
         }
       };
 
-  /** A JVMS 4.3.2 BaseType. */
+  /// A JVMS 4.3.2 BaseType.
   public static class BaseTySig extends TySig {
 
     @Override
@@ -298,13 +294,13 @@ public final class Sig {
       this.type = type;
     }
 
-    /** The base type kind. */
+    /// The base type kind.
     public TurbineConstantTypeKind type() {
       return type;
     }
   }
 
-  /** A JVMS 4.7.9.1 MethodTypeSignature. */
+  /// A JVMS 4.7.9.1 MethodTypeSignature.
   public static class MethodSig {
 
     private final ImmutableList<TyParamSig> tyParams;
@@ -323,22 +319,22 @@ public final class Sig {
       this.exceptions = exceptions;
     }
 
-    /** The formal type parameters. */
+    /// The formal type parameters.
     public ImmutableList<TyParamSig> tyParams() {
       return tyParams;
     }
 
-    /** The return type. Non-null, possibly {@link #VOID}. */
+    /// The return type. Non-null, possibly [#VOID].
     public TySig returnType() {
       return returnType;
     }
 
-    /** The formal parameters. */
+    /// The formal parameters.
     public ImmutableList<TySig> params() {
       return params;
     }
 
-    /** The thrown exceptions. */
+    /// The thrown exceptions.
     public ImmutableList<TySig> exceptions() {
       return exceptions;
     }

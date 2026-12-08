@@ -26,22 +26,17 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/** A command line options parser for {@link TurbineOptions}. */
+/// A command line options parser for [TurbineOptions].
 public final class TurbineOptionsParser {
 
-  /**
-   * Parses command line options into {@link TurbineOptions}, expanding any {@code @params} files.
-   */
+  /// Parses command line options into [TurbineOptions], expanding any `@params` files.
   public static TurbineOptions parse(Iterable<String> args) throws IOException {
     TurbineOptions.Builder builder = TurbineOptions.builder();
     parse(builder, args);
     return builder.build();
   }
 
-  /**
-   * Parses command line options into a {@link TurbineOptions.Builder}, expanding any
-   * {@code @params} files.
-   */
+  /// Parses command line options into a [TurbineOptions.Builder], expanding any `@params` files.
   public static void parse(TurbineOptions.Builder builder, Iterable<String> args)
       throws IOException {
     Deque<String> argumentDeque = new ArrayDeque<>();
@@ -117,10 +112,8 @@ public final class TurbineOptionsParser {
     builder.setJavacOpts(TurbineJavacOptions.parse(javacOptsBuilder.build()));
   }
 
-  /**
-   * Pre-processes an argument list, expanding arguments of the form {@code @filename} by reading
-   * the content of the file and appending whitespace-delimited options to {@code argumentDeque}.
-   */
+  /// Pre-processes an argument list, expanding arguments of the form `@filename` by reading the
+  /// content of the file and appending whitespace-delimited options to `argumentDeque`.
   private static void expandParamsFiles(Deque<String> argumentDeque, Iterable<String> args)
       throws IOException {
     for (String arg : args) {
@@ -148,10 +141,8 @@ public final class TurbineOptionsParser {
     }
   }
 
-  /**
-   * Returns the value of an option, or throws {@link IllegalArgumentException} if the value is not
-   * present.
-   */
+  /// Returns the value of an option, or throws [IllegalArgumentException] if the value is not
+  /// present.
   private static String readOne(String flag, Deque<String> argumentDeque) {
     if (argumentDeque.isEmpty() || argumentDeque.getFirst().startsWith("-")) {
       throw new IllegalArgumentException("missing required argument for: " + flag);
@@ -159,7 +150,7 @@ public final class TurbineOptionsParser {
     return argumentDeque.removeFirst();
   }
 
-  /** Returns a list of option values. */
+  /// Returns a list of option values.
   private static ImmutableList<String> readList(Deque<String> argumentDeque) {
     ImmutableList.Builder<String> result = ImmutableList.builder();
     while (!argumentDeque.isEmpty() && !argumentDeque.getFirst().startsWith("--")) {
@@ -168,10 +159,8 @@ public final class TurbineOptionsParser {
     return result.build();
   }
 
-  /**
-   * Returns a list of javacopts. Reads options until a terminating {@code "--"} is reached, to
-   * support parsing javacopts that start with {@code --} (e.g. --release).
-   */
+  /// Returns a list of javacopts. Reads options until a terminating `"--"` is reached, to support
+  /// parsing javacopts that start with `--` (e.g. --release).
   private static ImmutableList<String> readJavacopts(Deque<String> argumentDeque) {
     ImmutableList.Builder<String> result = ImmutableList.builder();
     while (!argumentDeque.isEmpty()) {

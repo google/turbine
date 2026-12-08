@@ -27,18 +27,14 @@ import java.util.HashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/**
- * An index of canonical type names where all members are known statically.
- *
- * <p>Qualified names are represented internally as a tree of package nodes. Leaf classes are stored
- * directly in their enclosing package node rather than as individual nodes.
- */
+/// An index of canonical type names where all members are known statically.
+///
+/// Qualified names are represented internally as a tree of package nodes. Leaf classes are stored
+/// directly in their enclosing package node rather than as individual nodes.
 public final class SimpleTopLevelIndex implements TopLevelIndex {
 
-  /**
-   * A package node in the top-level index. Represents only package scopes (not classes); member
-   * classes are stored directly in {@code children}.
-   */
+  /// A package node in the top-level index. Represents only package scopes (not classes); member
+  /// classes are stored directly in `children`.
   static final class Node implements PackageScope {
 
     // Values are either Node (for subpackages) or ClassSymbol (for classes).
@@ -57,11 +53,9 @@ public final class SimpleTopLevelIndex implements TopLevelIndex {
       return Iterables.filter(children.values(), ClassSymbol.class);
     }
 
-    /**
-     * Inserts a child package with the given simple name.
-     *
-     * @return {@code null} if an existing class with the same name has already been inserted.
-     */
+    /// Inserts a child package with the given simple name.
+    ///
+    /// @return `null` if an existing class with the same name has already been inserted.
     @CanIgnoreReturnValue
     private @Nullable Node insertPackage(String name) {
       Object child = children.get(name);
@@ -77,24 +71,22 @@ public final class SimpleTopLevelIndex implements TopLevelIndex {
       return null;
     }
 
-    /**
-     * Inserts a class symbol into this package.
-     *
-     * <p>If a package with the same name has already been inserted, the class is ignored
-     * (first-match-wins).
-     */
+    /// Inserts a class symbol into this package.
+    ///
+    /// If a package with the same name has already been inserted, the class is ignored
+    /// (first-match-wins).
     private void insertClass(String simpleName, ClassSymbol sym) {
       children.putIfAbsent(simpleName, sym);
     }
   }
 
-  /** A builder for {@link TopLevelIndex}es. */
+  /// A builder for [TopLevelIndex]es.
   public static final class Builder {
 
     // Caches package name segments, which repeat across the classpath.
     private final StringCache stringCache = new StringCache(1024);
 
-    /** The root of the lookup tree, effectively the package node of the default package. */
+    /// The root of the lookup tree, effectively the package node of the default package.
     final Node root = new Node();
 
     // Jar entries are typically sorted by path (e.g. by Bazel's singlejar and ijar), so classes in
@@ -113,7 +105,7 @@ public final class SimpleTopLevelIndex implements TopLevelIndex {
     // that tests can verify the cache is effective; the increment is negligible in the hot path.
     @VisibleForTesting int packageLookups = 0;
 
-    /** Inserts a {@link ClassSymbol} into the index, creating any needed packages. */
+    /// Inserts a [ClassSymbol] into the index, creating any needed packages.
     public void insert(ClassSymbol sym) {
       String binaryName = sym.binaryName();
       int lastSlash = binaryName.lastIndexOf('/');
@@ -162,12 +154,12 @@ public final class SimpleTopLevelIndex implements TopLevelIndex {
     }
   }
 
-  /** Returns a builder for {@link TopLevelIndex}es. */
+  /// Returns a builder for [TopLevelIndex]es.
   public static Builder builder() {
     return new Builder();
   }
 
-  /** Creates an index over the given symbols. */
+  /// Creates an index over the given symbols.
   public static TopLevelIndex of(Iterable<ClassSymbol> syms) {
     Builder builder = builder();
     for (ClassSymbol sym : syms) {
@@ -182,7 +174,7 @@ public final class SimpleTopLevelIndex implements TopLevelIndex {
 
   final Node root;
 
-  /** Looks up top-level qualified type names. */
+  /// Looks up top-level qualified type names.
   final Scope scope =
       new Scope() {
         @Override
@@ -209,7 +201,7 @@ public final class SimpleTopLevelIndex implements TopLevelIndex {
     return scope;
   }
 
-  /** Returns a {@link Scope} that performs lookups in the given qualified package name. */
+  /// Returns a [Scope] that performs lookups in the given qualified package name.
   @Override
   public @Nullable PackageScope lookupPackage(Iterable<String> packagename) {
     Node curr = root;

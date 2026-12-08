@@ -31,28 +31,24 @@ import java.util.HashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A scope that provides entries for the single-type imports in a compilation unit.
- *
- * <p>Import resolution is lazy; imports are not evaluated until the first request for a matching
- * simple name.
- *
- * <p>Static imports of types, and on-demand imports of types (static or otherwise), are not
- * supported.
- */
+/// A scope that provides entries for the single-type imports in a compilation unit.
+///
+/// Import resolution is lazy; imports are not evaluated until the first request for a matching
+/// simple name.
+///
+/// Static imports of types, and on-demand imports of types (static or otherwise), are not
+/// supported.
 public class ImportIndex implements ImportScope {
 
-  /**
-   * A map from simple names of imported symbols to an {@link ImportScope} for a named (possibly
-   * static) import; e.g. {@code `Map` -> ImportScope(`import java.util.Map;`)}.
-   */
+  /// A map from simple names of imported symbols to an [ImportScope] for a named (possibly static)
+  /// import; e.g. `` `Map` -> ImportScope(`import java.util.Map;`) ``.
   private final ImmutableMap<String, Supplier<ImportScope>> thunks;
 
   public ImportIndex(TurbineLogWithSource log, ImmutableMap<String, Supplier<ImportScope>> thunks) {
     this.thunks = thunks;
   }
 
-  /** Creates an import index for the given top-level environment. */
+  /// Creates an import index for the given top-level environment.
   public static ImportIndex create(
       TurbineLogWithSource log,
       CanonicalSymbolResolver resolve,
@@ -80,7 +76,7 @@ public class ImportIndex implements ImportScope {
     return new ImportIndex(log, ImmutableMap.copyOf(thunks));
   }
 
-  /** Fully resolve the canonical name of a non-static named import. */
+  /// Fully resolve the canonical name of a non-static named import.
   private static @Nullable ImportScope namedImport(
       TurbineLogWithSource log, TopLevelIndex cpi, ImportDecl i, CanonicalSymbolResolver resolve) {
     LookupResult result = cpi.scope().lookup(new LookupKey(i.type()));
@@ -117,13 +113,10 @@ public class ImportIndex implements ImportScope {
     return next;
   }
 
-  /**
-   * Resolve the base class symbol of a possibly non-canonical static named import. For example,
-   * {@code import static java.util.HashMap.Entry;} is a non-canonical import for {@code
-   * java.util.Map.Entry}. We cannot resolve {@code Entry} as a member of {@code HashMap} until the
-   * hierarchy analysis is complete, so for now we resolve the base {@code java.util.HashMap} and
-   * defer the rest.
-   */
+  /// Resolve the base class symbol of a possibly non-canonical static named import. For example,
+  /// `import static java.util.HashMap.Entry;` is a non-canonical import for `java.util.Map.Entry`.
+  /// We cannot resolve `Entry` as a member of `HashMap` until the hierarchy analysis is complete,
+  /// so for now we resolve the base `java.util.HashMap` and defer the rest.
   private static @Nullable ImportScope staticNamedImport(
       TurbineLogWithSource log, TopLevelIndex cpi, ImportDecl i) {
     LookupResult base = cpi.scope().lookup(new LookupKey(i.type()));

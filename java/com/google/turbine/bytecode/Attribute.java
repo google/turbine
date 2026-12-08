@@ -24,7 +24,7 @@ import com.google.turbine.bytecode.ClassFile.TypeAnnotationInfo;
 import com.google.turbine.model.Const.Value;
 import java.util.List;
 
-/** Well-known JVMS §4.1 attributes. */
+/// Well-known JVMS §4.1 attributes.
 interface Attribute {
 
   enum Kind {
@@ -61,7 +61,7 @@ interface Attribute {
 
   Kind kind();
 
-  /** A JVMS §4.7.6 InnerClasses attribute. */
+  /// A JVMS §4.7.6 InnerClasses attribute.
   class InnerClasses implements Attribute {
 
     final List<ClassFile.InnerClass> inners;
@@ -76,7 +76,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.9 Signature attribute. */
+  /// A JVMS §4.7.9 Signature attribute.
   class Signature implements Attribute {
 
     final String signature;
@@ -91,7 +91,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.5 Exceptions attribute. */
+  /// A JVMS §4.7.5 Exceptions attribute.
   class ExceptionsAttribute implements Attribute {
 
     final List<String> exceptions;
@@ -110,7 +110,7 @@ interface Attribute {
     List<AnnotationInfo> annotations();
   }
 
-  /** A JVMS §4.7.16 RuntimeVisibleAnnotations attribute. */
+  /// A JVMS §4.7.16 RuntimeVisibleAnnotations attribute.
   class RuntimeVisibleAnnotations implements Annotations {
     List<AnnotationInfo> annotations;
 
@@ -129,7 +129,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.17 RuntimeInvisibleAnnotations attribute. */
+  /// A JVMS §4.7.17 RuntimeInvisibleAnnotations attribute.
   class RuntimeInvisibleAnnotations implements Annotations {
     List<AnnotationInfo> annotations;
 
@@ -148,7 +148,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.2 ConstantValue attribute. */
+  /// A JVMS §4.7.2 ConstantValue attribute.
   class ConstantValue implements Attribute {
 
     final Value value;
@@ -163,7 +163,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.22 AnnotationDefault attribute. */
+  /// A JVMS §4.7.22 AnnotationDefault attribute.
   class AnnotationDefault implements Attribute {
 
     private final AnnotationInfo.ElementValue value;
@@ -186,7 +186,7 @@ interface Attribute {
     List<List<AnnotationInfo>> annotations();
   }
 
-  /** A JVMS §4.7.18 RuntimeVisibleParameterAnnotations attribute. */
+  /// A JVMS §4.7.18 RuntimeVisibleParameterAnnotations attribute.
   class RuntimeVisibleParameterAnnotations implements ParameterAnnotations {
 
     @Override
@@ -206,7 +206,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.19 RuntimeInvisibleParameterAnnotations attribute. */
+  /// A JVMS §4.7.19 RuntimeInvisibleParameterAnnotations attribute.
   class RuntimeInvisibleParameterAnnotations implements ParameterAnnotations {
 
     @Override
@@ -226,7 +226,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.15 Deprecated attribute. */
+  /// A JVMS §4.7.15 Deprecated attribute.
   Attribute DEPRECATED =
       new Attribute() {
         @Override
@@ -239,7 +239,7 @@ interface Attribute {
     ImmutableList<TypeAnnotationInfo> annotations();
   }
 
-  /** A JVMS §4.7.20 RuntimeInvisibleTypeAnnotations attribute. */
+  /// A JVMS §4.7.20 RuntimeInvisibleTypeAnnotations attribute.
   class RuntimeInvisibleTypeAnnotations implements TypeAnnotations {
     final ImmutableList<TypeAnnotationInfo> annotations;
 
@@ -258,7 +258,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.20 RuntimeVisibleTypeAnnotations attribute. */
+  /// A JVMS §4.7.20 RuntimeVisibleTypeAnnotations attribute.
   class RuntimeVisibleTypeAnnotations implements TypeAnnotations {
     final ImmutableList<TypeAnnotationInfo> annotations;
 
@@ -277,7 +277,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.24 MethodParameters attribute. */
+  /// A JVMS §4.7.24 MethodParameters attribute.
   class MethodParameters implements Attribute {
     private final ImmutableList<ParameterInfo> parameters;
 
@@ -285,7 +285,7 @@ interface Attribute {
       this.parameters = parameters;
     }
 
-    /** The parameters. */
+    /// The parameters.
     public ImmutableList<ParameterInfo> parameters() {
       return parameters;
     }
@@ -296,7 +296,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.25 Module attribute. */
+  /// A JVMS §4.7.25 Module attribute.
   class Module implements Attribute {
 
     private final ModuleInfo module;
@@ -315,7 +315,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.28 NestHost attribute. */
+  /// A JVMS §4.7.28 NestHost attribute.
   class NestHost implements Attribute {
 
     private final String hostClass;
@@ -334,7 +334,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.29 NestHost attribute. */
+  /// A JVMS §4.7.29 NestHost attribute.
   class NestMembers implements Attribute {
 
     private final ImmutableList<String> classes;
@@ -353,7 +353,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.30 Record attribute. */
+  /// A JVMS §4.7.30 Record attribute.
   @SuppressWarnings("AvoidCommonTypeNames") // Mirrors the JVMS §4.7.30 attribute name
   class Record implements Attribute {
 
@@ -372,7 +372,7 @@ interface Attribute {
       return components;
     }
 
-    /** A JVMS §4.7.30 Record component info. */
+    /// A JVMS §4.7.30 Record component info.
     static class Component {
       private final String name;
       private final String descriptor;
@@ -398,7 +398,7 @@ interface Attribute {
     }
   }
 
-  /** A JVMS §4.7.31 PermittedSubclasses attribute. */
+  /// A JVMS §4.7.31 PermittedSubclasses attribute.
   class PermittedSubclasses implements Attribute {
     final List<String> permits;
 
@@ -412,7 +412,7 @@ interface Attribute {
     }
   }
 
-  /** A custom attribute for recording the original jar of repackaged transitive classes. */
+  /// A custom attribute for recording the original jar of repackaged transitive classes.
   class TurbineTransitiveJar implements Attribute {
 
     final String transitiveJar;

@@ -32,27 +32,27 @@ import com.google.turbine.bytecode.sig.Sig.UpperBoundTySig;
 import com.google.turbine.bytecode.sig.Sig.WildTyArgSig;
 import com.google.turbine.model.TurbineConstantTypeKind;
 
-/** Parser for JVMS 4.3.4 signatures. */
+/// Parser for JVMS 4.3.4 signatures.
 public class SigParser {
 
-  /** The string to parse. */
+  /// The string to parse.
   private final String sig;
 
-  /** The current position. */
+  /// The current position.
   private int idx = 0;
 
-  /** Returns the next character to process, without advancing. */
+  /// Returns the next character to process, without advancing.
   char peek() {
     return sig.charAt(idx);
   }
 
-  /** Returns the next character and advances. */
+  /// Returns the next character and advances.
   @CanIgnoreReturnValue
   char eat() {
     return sig.charAt(idx++);
   }
 
-  /** Returns true if there is more input to process. */
+  /// Returns true if there is more input to process.
   boolean hasNext() {
     return idx < sig.length();
   }
@@ -82,7 +82,7 @@ public class SigParser {
     };
   }
 
-  /** Parses a MethodTypeSignature into a {@link MethodSig}. */
+  /// Parses a MethodTypeSignature into a [MethodSig].
   public MethodSig parseMethodSig() {
     ImmutableList<TyParamSig> tyParams = parseTyParams();
     if (peek() != '(') {
@@ -102,7 +102,7 @@ public class SigParser {
     return new MethodSig(tyParams, params.build(), result, exceptions.build());
   }
 
-  /** Parses a ClassTypeSignature into a {@link ClassSig}. */
+  /// Parses a ClassTypeSignature into a [ClassSig].
   public ClassSig parseClassSig() {
     ClassTySig superClass;
     ImmutableList<TyParamSig> tyParams = parseTyParams();
@@ -141,7 +141,7 @@ public class SigParser {
     return tyParams.build();
   }
 
-  /** Parses a type signature. */
+  /// Parses a type signature.
   public TySig parseType() {
     return switch (peek()) {
       case 'Z' -> {

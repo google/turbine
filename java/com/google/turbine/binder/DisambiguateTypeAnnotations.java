@@ -47,25 +47,21 @@ import com.google.turbine.type.Type.TyVar;
 import java.util.Collection;
 import java.util.Map;
 
-/**
- * Disambiguate annotations on field, parameter, and method return types that could be declaration
- * or type annotations.
- *
- * <p>Given a declaration like {@code private @A int x;} or {@code @A private int x;}, there are
- * three possibilities:
- *
- * <ol>
- *   <li>{@code @A} is a declaration annotation on the field.
- *   <li>{@code @A} is a {@code TYPE_USE} annotation on the type.
- *   <li>{@code @A} sets {@code TYPE_USE} <em>and</em> {@code FIELD} targets, and appears in the
- *       bytecode as both a declaration annotation and as a type annotation.
- * </ol>
- *
- * <p>This can't be disambiguated syntactically (note that the presence of other modifiers before or
- * after the annotation has no bearing on whether it's a type annotation). So, we wait until
- * constant binding is done, read the {@code @Target} meta-annotation for each ambiguous annotation,
- * and move it to the appropriate location.
- */
+/// Disambiguate annotations on field, parameter, and method return types that could be declaration
+/// or type annotations.
+///
+/// Given a declaration like `private @A int x;` or `@A private int x;`, there are three
+/// possibilities:
+///
+/// 1. `@A` is a declaration annotation on the field.
+/// 1. `@A` is a `TYPE_USE` annotation on the type.
+/// 1. `@A` sets `TYPE_USE` *and* `FIELD` targets, and appears in the bytecode as both a declaration
+///    annotation and as a type annotation.
+///
+/// This can't be disambiguated syntactically (note that the presence of other modifiers before or
+/// after the annotation has no bearing on whether it's a type annotation). So, we wait until
+/// constant binding is done, read the `@Target` meta-annotation for each ambiguous annotation, and
+/// move it to the appropriate location.
 public final class DisambiguateTypeAnnotations {
 
   public static SourceTypeBoundClass bind(
@@ -173,10 +169,8 @@ public final class DisambiguateTypeAnnotations {
     return result.build();
   }
 
-  /**
-   * Moves type annotations in {@code annotations} to {@code type}, and adds any declaration
-   * annotations on {@code type} to {@code declarationAnnotations}.
-   */
+  /// Moves type annotations in `annotations` to `type`, and adds any declaration annotations on
+  /// `type` to `declarationAnnotations`.
   private Type disambiguate(
       TurbineElementType declarationTarget,
       Type type,
@@ -243,16 +237,14 @@ public final class DisambiguateTypeAnnotations {
         base.value());
   }
 
-  /**
-   * Finds the left-most annotatable type in {@code type}, adds the {@code extra} type annotations
-   * to it, and removes any declaration annotations and saves them in {@code removed}.
-   *
-   * <p>The left-most type is e.g. the element type of an array, or the left-most type in a nested
-   * type declaration.
-   *
-   * <p>Note: the second case means that type annotation disambiguation has to occur on nested types
-   * before they are canonicalized.
-   */
+  /// Finds the left-most annotatable type in `type`, adds the `extra` type annotations to it, and
+  /// removes any declaration annotations and saves them in `removed`.
+  ///
+  /// The left-most type is e.g. the element type of an array, or the left-most type in a nested
+  /// type declaration.
+  ///
+  /// Note: the second case means that type annotation disambiguation has to occur on nested types
+  /// before they are canonicalized.
   private static Type addAnnotationsToType(Type type, ImmutableList<AnnoInfo> extra) {
     return switch (type.tyKind()) {
       case PRIM_TY -> {
@@ -296,15 +288,13 @@ public final class DisambiguateTypeAnnotations {
     return ImmutableList.<AnnoInfo>builder().addAll(annos).addAll(extra).build();
   }
 
-  /**
-   * Group repeated annotations and wrap them in their container annotation.
-   *
-   * <p>For example, convert {@code @Foo @Foo} to {@code @Foos({@Foo, @Foo})}.
-   *
-   * <p>This method is used by {@link DisambiguateTypeAnnotations} for declaration annotations, and
-   * by {@link com.google.turbine.lower.Lower} for type annotations. We could group type annotations
-   * here, but it would require another rewrite pass.
-   */
+  /// Group repeated annotations and wrap them in their container annotation.
+  ///
+  /// For example, convert `@Foo @Foo` to `@Foos({@Foo, @Foo})`.
+  ///
+  /// This method is used by [DisambiguateTypeAnnotations] for declaration annotations, and by
+  /// [com.google.turbine.lower.Lower] for type annotations. We could group type annotations here,
+  /// but it would require another rewrite pass.
   public static ImmutableList<AnnoInfo> groupRepeated(
       Env<ClassSymbol, TypeBoundClass> env, TurbineLog log, ImmutableList<AnnoInfo> annotations) {
     return new DisambiguateTypeAnnotations(env, log).groupRepeated(annotations);

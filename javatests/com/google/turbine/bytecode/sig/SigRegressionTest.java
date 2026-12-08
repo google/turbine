@@ -24,7 +24,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
-/** Regression tests for reading/writing interesting signatures. */
+/// Regression tests for reading/writing interesting signatures.
 @RunWith(JUnit4.class)
 public class SigRegressionTest {
 

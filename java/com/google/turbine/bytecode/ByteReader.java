@@ -23,7 +23,7 @@ import com.google.common.io.ByteArrayDataInput;
 import com.google.common.io.ByteStreams;
 import java.io.ByteArrayInputStream;
 
-/** A {@link ByteArrayDataInput} wrapper that tracks the current byte array index. */
+/// A [ByteArrayDataInput] wrapper that tracks the current byte array index.
 public class ByteReader {
 
   private final byte[] bytes;
@@ -40,23 +40,19 @@ public class ByteReader {
     return ByteStreams.newDataInput(bytes, i);
   }
 
-  /** Reads an unsigned 8-bit integer at the given position, without changing {@link #pos}. */
+  /// Reads an unsigned 8-bit integer at the given position, without changing [#pos].
   int u1At(int pos) {
     return bytes[pos] & 0xff;
   }
 
-  /**
-   * Reads an unsigned 16-bit integer in big-endian byte order at the given position, without
-   * changing {@link #pos}.
-   */
+  /// Reads an unsigned 16-bit integer in big-endian byte order at the given position, without
+  /// changing [#pos].
   int u2At(int pos) {
     return ((bytes[pos] & 0xff) << 8) | (bytes[pos + 1] & 0xff);
   }
 
-  /**
-   * Reads a length-prefixed modified UTF-8 string (as in {@link java.io.DataInput#readUTF}) at the
-   * given position, without changing {@link #pos}.
-   */
+  /// Reads a length-prefixed modified UTF-8 string (as in [java.io.DataInput#readUTF]) at the given
+  /// position, without changing [#pos].
   String utf8At(int pos) {
     // Fast path for ASCII strings, which are encoded identically in modified UTF-8 and ISO-8859-1.
     // Bytes that are zero or have the high bit set fall back to the full modified UTF-8 decoder.
@@ -80,34 +76,34 @@ public class ByteReader {
     return true;
   }
 
-  /** The position in the input buffer. */
+  /// The position in the input buffer.
   public int pos() {
     return indexed.pos();
   }
 
-  /** Reads an unsigned 8-bit integer. */
+  /// Reads an unsigned 8-bit integer.
   public int u1() {
     return input.readUnsignedByte();
   }
 
-  /** Reads an unsigned 16-bit integer in big-endian byte order. */
+  /// Reads an unsigned 16-bit integer in big-endian byte order.
   public int u2() {
     return input.readUnsignedShort();
   }
 
-  /** Reads an unsigned 32-bit integer in big-endian byte order. */
+  /// Reads an unsigned 32-bit integer in big-endian byte order.
   public int u4() {
     return input.readInt();
   }
 
-  /** Skips n bytes of input. */
+  /// Skips n bytes of input.
   public void skip(int n) {
     int skipped = input.skipBytes(n);
     // this is only used with {@link ByteArrayInputStream}.
     verify(skipped == n, "wanted %s, read %s", n, skipped);
   }
 
-  /** {@link #pos} is protected in {@link java.io.ByteArrayInputStream}. */
+  /// [#pos] is protected in [java.io.ByteArrayInputStream].
   static class IndexedByteArrayInputStream extends ByteArrayInputStream {
 
     IndexedByteArrayInputStream(byte[] buf, int offset, int length) {

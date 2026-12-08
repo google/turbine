@@ -20,7 +20,7 @@ import com.google.errorprone.annotations.Immutable;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/** A field symbol. */
+/// A field symbol.
 @Immutable
 public class FieldSymbol implements Symbol {
   private final ClassSymbol owner;
@@ -31,12 +31,12 @@ public class FieldSymbol implements Symbol {
     this.name = name;
   }
 
-  /** The enclosing class. */
+  /// The enclosing class.
   public ClassSymbol owner() {
     return owner;
   }
 
-  /** The field name. */
+  /// The field name.
   public String name() {
     return name;
   }

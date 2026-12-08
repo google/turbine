@@ -22,14 +22,14 @@ import com.google.turbine.binder.sym.ClassSymbol;
 import com.google.turbine.binder.sym.TyVarSymbol;
 import org.jspecify.annotations.Nullable;
 
-/** A bound node that augments {@link BoundClass} with superclasses and interfaces. */
+/// A bound node that augments [BoundClass] with superclasses and interfaces.
 public interface HeaderBoundClass extends BoundClass {
-  /** The superclass of the declaration. */
+  /// The superclass of the declaration.
   @Nullable ClassSymbol superclass();
 
-  /** The interfaces of the declaration. */
+  /// The interfaces of the declaration.
   ImmutableList<ClassSymbol> interfaces();
 
-  /** Declared type parameters. */
+  /// Declared type parameters.
   ImmutableMap<String, TyVarSymbol> typeParameters();
 }

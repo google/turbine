@@ -100,10 +100,8 @@ public class TurbineMessagerTest {
                   "  int y() default 0;",
                   "}"));
 
-  /**
-   * Tests {@link TurbineMessager} by logging a message at each {@link Element}, {@link
-   * AnnotationMirror}, and {@link AnnotationValue}.
-   */
+  /// Tests [TurbineMessager] by logging a message at each [Element], [AnnotationMirror], and
+  /// [AnnotationValue].
   @SupportedAnnotationTypes("*")
   public static class DiagnosticTesterProcessor extends AbstractProcessor {
     @Override

@@ -116,29 +116,21 @@ public record TurbineOptions(
     return parallel && javacOpts().parallel();
   }
 
-  /**
-   * This modes controls how a probablistic Java classpath reduction is used. For each mode except
-   * {@code NONE} a speculative compilation is performed against a subset of the original classpath.
-   * If it fails due to a missing symbol, it is retried with the original transitive classpath.
-   */
+  /// This modes controls how a probablistic Java classpath reduction is used. For each mode except
+  /// `NONE` a speculative compilation is performed against a subset of the original classpath. If
+  /// it fails due to a missing symbol, it is retried with the original transitive classpath.
   public enum ReducedClasspathMode {
-    /**
-     * Bazel performs classpath reduction, and invokes turbine passing only the reduced classpath.
-     * If the compilation fails and requires fallback, turbine finishes with exit code 0 but records
-     * that the reduced classpath compilation failed in the jdeps proto.
-     */
+    /// Bazel performs classpath reduction, and invokes turbine passing only the reduced classpath.
+    /// If the compilation fails and requires fallback, turbine finishes with exit code 0 but
+    /// records that the reduced classpath compilation failed in the jdeps proto.
     BAZEL_REDUCED,
-    /**
-     * Indicates that the reduced classpath compilation failed when Bazel previously invoked
-     * turbine, and that we are retrying with a transitive classpath.
-     */
+    /// Indicates that the reduced classpath compilation failed when Bazel previously invoked
+    /// turbine, and that we are retrying with a transitive classpath.
     BAZEL_FALLBACK,
-    /**
-     * Turbine implements reduced classpaths locally, with in-process fallback if the compilation
-     * fails.
-     */
+    /// Turbine implements reduced classpaths locally, with in-process fallback if the compilation
+    /// fails.
     JAVABUILDER_REDUCED,
-    /** Reduced classpaths are disabled, and a full transitive classpath is used. */
+    /// Reduced classpaths are disabled, and a full transitive classpath is used.
     NONE
   }
 
@@ -161,7 +153,7 @@ public record TurbineOptions(
         .setParallel(true);
   }
 
-  /** A {@link Builder} for {@link TurbineOptions}. */
+  /// A [Builder] for [TurbineOptions].
   @AutoBuilder
   public abstract static class Builder {
     public abstract Builder setOutput(String output);

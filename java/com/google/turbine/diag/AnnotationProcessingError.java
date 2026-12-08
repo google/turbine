@@ -19,7 +19,7 @@ package com.google.turbine.diag;
 import com.google.common.collect.ImmutableList;
 import javax.annotation.processing.Processor;
 
-/** Signifies that an annotation processor crashed. */
+/// Signifies that an annotation processor crashed.
 public class AnnotationProcessingError extends Error {
   private final Processor processor;
   private final ImmutableList<TurbineDiagnostic> diagnostics;
@@ -38,7 +38,7 @@ public class AnnotationProcessingError extends Error {
     return processor;
   }
 
-  /** Returns diagnostics accumulated before the crash occurred. */
+  /// Returns diagnostics accumulated before the crash occurred.
   public ImmutableList<TurbineDiagnostic> diagnostics() {
     return diagnostics;
   }

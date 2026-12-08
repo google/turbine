@@ -73,7 +73,7 @@ public class LongStringIntegrationTest {
     return output;
   }
 
-  /** Extract the string value of a constant field from the class file. */
+  /// Extract the string value of a constant field from the class file.
   private static String fieldValue(byte[] classFile) {
     return ClassFile.of()
         .parse(classFile)
@@ -84,7 +84,7 @@ public class LongStringIntegrationTest {
         .orElse(null);
   }
 
-  /** Create a source file with a long concatenated string literal: {@code "" + "." + "." + ...}. */
+  /// Create a source file with a long concatenated string literal: `"" + "." + "." + ...`.
   private static String source() {
     StringBuilder input = new StringBuilder();
     input.append("class Test { public static final String C = \"\"");

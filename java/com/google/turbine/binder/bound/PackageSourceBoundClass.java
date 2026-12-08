@@ -25,7 +25,7 @@ import com.google.turbine.model.TurbineTyKind;
 import com.google.turbine.tree.Tree;
 import org.jspecify.annotations.Nullable;
 
-/** A {@link BoundClass} with shared lookup scopes for the current compilation unit and package. */
+/// A [BoundClass] with shared lookup scopes for the current compilation unit and package.
 public class PackageSourceBoundClass implements BoundClass {
   private final SourceBoundClass base;
   private final ImportScope scope;
@@ -43,25 +43,21 @@ public class PackageSourceBoundClass implements BoundClass {
     this.source = source;
   }
 
-  /**
-   * The class declaration.
-   *
-   * <p>Must not be called after {@link #clearDecl}, which {@code TypeBinder} calls when
-   * declarations are not retained.
-   */
+  /// The class declaration.
+  ///
+  /// Must not be called after [#clearDecl], which `TypeBinder` calls when declarations are not
+  /// retained.
   public Tree.TyDecl decl() {
     return base.decl();
   }
 
-  /**
-   * Drops the reference to the declaration's AST so it can be garbage collected.
-   *
-   * <p>{@code TypeBinder} calls this once it has finished binding this class, if declarations are
-   * not being retained. It's safe because the declaration of a class is only read while binding
-   * that class itself (member lookups in other classes go through {@code ClassMemberScopes} over
-   * {@link HeaderBoundClass}es). After that, {@link #decl()} must not be called; later phases must
-   * use the declarations retained in the {@link SourceTypeBoundClass} instead.
-   */
+  /// Drops the reference to the declaration's AST so it can be garbage collected.
+  ///
+  /// `TypeBinder` calls this once it has finished binding this class, if declarations are not being
+  /// retained. It's safe because the declaration of a class is only read while binding that class
+  /// itself (member lookups in other classes go through `ClassMemberScopes` over
+  /// [HeaderBoundClass]es). After that, [#decl()] must not be called; later phases must use the
+  /// declarations retained in the [SourceTypeBoundClass] instead.
   public void clearDecl() {
     base.clearDecl();
   }
@@ -86,17 +82,17 @@ public class PackageSourceBoundClass implements BoundClass {
     return base.children();
   }
 
-  /** The lookup scope for the enclosing compilation unit. */
+  /// The lookup scope for the enclosing compilation unit.
   public ImportScope scope() {
     return scope;
   }
 
-  /** The static member import index for the enclosing compilation unit. */
+  /// The static member import index for the enclosing compilation unit.
   public MemberImportIndex memberImports() {
     return memberImports;
   }
 
-  /** The source file. */
+  /// The source file.
   public SourceFile source() {
     return source;
   }

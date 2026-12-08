@@ -30,10 +30,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/** An index for statically imported members, in particular constant variables. */
+/// An index for statically imported members, in particular constant variables.
 public class MemberImportIndex {
 
-  /** A cache of resolved static imports, keyed by the simple name of the member. */
+  /// A cache of resolved static imports, keyed by the simple name of the member.
   private final Map<String, Supplier<@Nullable ClassSymbol>> cache = new LinkedHashMap<>();
 
   private final ImmutableList<Supplier<@Nullable ClassSymbol>> classes;
@@ -105,16 +105,14 @@ public class MemberImportIndex {
     return next;
   }
 
-  /** Resolves the owner of a single-member static import of the given simple name. */
+  /// Resolves the owner of a single-member static import of the given simple name.
   public @Nullable ClassSymbol singleMemberImport(String simpleName) {
     Supplier<@Nullable ClassSymbol> cachedResult = cache.get(simpleName);
     return cachedResult != null ? cachedResult.get() : null;
   }
 
-  /**
-   * Returns an iterator over all classes whose members are on-demand imported into the current
-   * compilation unit.
-   */
+  /// Returns an iterator over all classes whose members are on-demand imported into the current
+  /// compilation unit.
   public Iterator<ClassSymbol> onDemandImports() {
     return new WildcardSymbols(classes.iterator());
   }

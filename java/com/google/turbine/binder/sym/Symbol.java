@@ -18,10 +18,10 @@ package com.google.turbine.binder.sym;
 
 import com.google.errorprone.annotations.Immutable;
 
-/** The top interface for all symbols. */
+/// The top interface for all symbols.
 @Immutable
 public interface Symbol {
-  /** The symbol kind. */
+  /// The symbol kind.
   enum Kind {
     CLASS,
     TY_PARAM,
@@ -33,6 +33,6 @@ public interface Symbol {
     PACKAGE
   }
 
-  /** The symbol kind. */
+  /// The symbol kind.
   Kind symKind();
 }

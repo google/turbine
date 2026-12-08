@@ -16,10 +16,8 @@
 
 package com.google.turbine.tree;
 
-/**
- * An operator kind, with precedence. Only operators that can appear in compile-time constant
- * expressions are included.
- */
+/// An operator kind, with precedence. Only operators that can appear in compile-time constant
+/// expressions are included.
 public enum TurbineOperatorKind {
   POST_INCR("++", Precedence.POSTFIX),
   POST_DECR("--", Precedence.POSTFIX),
@@ -69,7 +67,7 @@ public enum TurbineOperatorKind {
     return prec;
   }
 
-  /** Operator precedence groups. */
+  /// Operator precedence groups.
   public enum Precedence {
     CAST(14),
     POSTFIX(13),

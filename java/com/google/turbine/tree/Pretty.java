@@ -36,7 +36,7 @@ import java.util.Collections;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** A pretty-printer for {@link Tree}s. */
+/// A pretty-printer for [Tree]s.
 public class Pretty implements Tree.Visitor<@Nullable Void, @Nullable Void> {
 
   static String pretty(Tree tree) {

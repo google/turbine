@@ -22,7 +22,7 @@ import com.google.turbine.model.Const;
 import com.google.turbine.type.AnnoInfo;
 import org.jspecify.annotations.Nullable;
 
-/** An annotation literal constant. */
+/// An annotation literal constant.
 public class TurbineAnnotationValue extends Const {
 
   private final AnnoInfo info;
@@ -41,12 +41,12 @@ public class TurbineAnnotationValue extends Const {
     return Kind.ANNOTATION;
   }
 
-  /** The annotation declaration. */
+  /// The annotation declaration.
   public ClassSymbol sym() {
     return info.sym();
   }
 
-  /** The annotation literal's element-value pairs. */
+  /// The annotation literal's element-value pairs.
   public ImmutableMap<String, Const> values() {
     return info.values();
   }

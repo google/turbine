@@ -51,7 +51,7 @@ import javax.lang.model.type.WildcardType;
 import javax.lang.model.util.Types;
 import org.jspecify.annotations.Nullable;
 
-/** An implementation of {@link Types} backed by turbine's {@link TypeMirror}. */
+/// An implementation of [Types] backed by turbine's [TypeMirror].
 @SuppressWarnings("nullness") // TODO(cushon): Address nullness diagnostics.
 public class TurbineTypes implements Types {
 
@@ -90,7 +90,7 @@ public class TurbineTypes implements Types {
     return factory.types().isSameType(t1, t2);
   }
 
-  /** Returns true if type {@code a} is a subtype of type {@code b}. See JLS 4.1.0, 'subtyping'. */
+  /// Returns true if type `a` is a subtype of type `b`. See JLS 4.1.0, 'subtyping'.
   @Override
   public boolean isSubtype(TypeMirror a, TypeMirror b) {
     return factory.types().isSubtype(asTurbineType(a), asTurbineType(b));
@@ -243,13 +243,11 @@ public class TurbineTypes implements Types {
                     .build()));
   }
 
-  /**
-   * Returns the {@link TypeMirror} of the given {@code element} as a member of {@code containing},
-   * or else {@code null} if it is not a member.
-   *
-   * <p>e.g. given a class {@code MyStringList} that implements {@code List<String>}, the type of
-   * {@code List.add} would be {@code add(String)}.
-   */
+  /// Returns the [TypeMirror] of the given `element` as a member of `containing`, or else `null` if
+  /// it is not a member.
+  ///
+  /// e.g. given a class `MyStringList` that implements `List<String>`, the type of `List.add` would
+  /// be `add(String)`.
   @Override
   public TypeMirror asMemberOf(DeclaredType containing, Element element) {
     ClassTy c = ((TurbineDeclaredType) containing).asTurbineType();

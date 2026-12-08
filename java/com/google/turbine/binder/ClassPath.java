@@ -25,18 +25,16 @@ import com.google.turbine.binder.sym.ClassSymbol;
 import com.google.turbine.binder.sym.ModuleSymbol;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A compilation classpath, e.g. the user or platform class path. May be backed by a search path of
- * jar files, or a jrtfs filesystem.
- */
+/// A compilation classpath, e.g. the user or platform class path. May be backed by a search path of
+/// jar files, or a jrtfs filesystem.
 public interface ClassPath {
-  /** The classpath's environment. */
+  /// The classpath's environment.
   Env<ClassSymbol, BytecodeBoundClass> env();
 
-  /** The classpath's module environment. */
+  /// The classpath's module environment.
   Env<ModuleSymbol, ModuleInfo> moduleEnv();
 
-  /** The classpath's top level index. */
+  /// The classpath's top level index.
   TopLevelIndex index();
 
   @Nullable Supplier<byte[]> resource(String path);

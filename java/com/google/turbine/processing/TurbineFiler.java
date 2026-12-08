@@ -56,46 +56,40 @@ import javax.tools.JavaFileObject;
 import javax.tools.JavaFileObject.Kind;
 import javax.tools.StandardLocation;
 
-/** Turbine's implementation of {@link Filer}. */
+/// Turbine's implementation of [Filer].
 public class TurbineFiler implements Filer {
 
-  /**
-   * Existing paths of file objects that cannot be regenerated, including the original compilation
-   * inputs and source or class files generated during any annotation processing round.
-   */
+  /// Existing paths of file objects that cannot be regenerated, including the original compilation
+  /// inputs and source or class files generated during any annotation processing round.
   private final Set<String> seenPaths;
 
-  /** Type names created by this filer in any round, which cannot be regenerated. */
+  /// Type names created by this filer in any round, which cannot be regenerated.
   private final Set<String> seenNames = new HashSet<>();
 
-  /**
-   * Existing type names that cannot be regenerated, including original compilation inputs and types
-   * generated during previous annotation processing rounds. Types created during the current round
-   * are tracked by {@link #seenNames}.
-   */
+  /// Existing type names that cannot be regenerated, including original compilation inputs and
+  /// types generated during previous annotation processing rounds. Types created during the current
+  /// round are tracked by [#seenNames].
   private final Predicate<String> existingTypeName;
 
-  /**
-   * File objects generated during the current processing round. Each entry has a unique path, which
-   * is enforced by {@link #seenPaths}.
-   */
+  /// File objects generated during the current processing round. Each entry has a unique path,
+  /// which is enforced by [#seenPaths].
   private final List<TurbineJavaFileObject> files = new ArrayList<>();
 
-  /** Loads resources from the classpath. */
+  /// Loads resources from the classpath.
   private final Function<String, Supplier<byte[]>> classPath;
 
-  /** The {@link ClassLoader} for the annotation processor path, for loading resources. */
+  /// The [ClassLoader] for the annotation processor path, for loading resources.
   private final ClassLoader loader;
 
   private final Map<String, byte[]> generatedSources = new LinkedHashMap<>();
   private final Map<String, byte[]> generatedClasses = new LinkedHashMap<>();
 
-  /** Generated source file objects from all rounds. */
+  /// Generated source file objects from all rounds.
   public ImmutableMap<String, byte[]> generatedSources() {
     return ImmutableMap.copyOf(generatedSources);
   }
 
-  /** Generated class file objects from all rounds. */
+  /// Generated class file objects from all rounds.
   public ImmutableMap<String, byte[]> generatedClasses() {
     return ImmutableMap.copyOf(generatedClasses);
   }
@@ -111,10 +105,8 @@ public class TurbineFiler implements Filer {
     this.loader = loader;
   }
 
-  /**
-   * Called when the current annotation processing round is complete, and returns the sources
-   * generated in that round.
-   */
+  /// Called when the current annotation processing round is complete, and returns the sources
+  /// generated in that round.
   public Collection<SourceFile> finishRound() {
     List<SourceFile> roundSources = new ArrayList<>();
     for (TurbineJavaFileObject e : files) {

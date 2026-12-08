@@ -24,21 +24,19 @@ import com.google.turbine.binder.sym.ClassSymbol;
 import com.google.turbine.binder.sym.Symbol;
 import com.google.turbine.tree.Tree;
 
-/**
- * The result of a canonical type name lookup.
- *
- * <p>For example, a lookup of {@code java.util.HashMap.Entry} may result in the {@link ClassSymbol}
- * for {@code java.util.HashMap}, and the remaining nested type name {@code Entry}.
- */
+/// The result of a canonical type name lookup.
+///
+/// For example, a lookup of `java.util.HashMap.Entry` may result in the [ClassSymbol] for
+/// `java.util.HashMap`, and the remaining nested type name `Entry`.
 @Immutable
 public class LookupResult {
 
-  /** A top-level class symbol. */
+  /// A top-level class symbol.
   public Symbol sym() {
     return sym;
   }
 
-  /** The remaining nested type names. */
+  /// The remaining nested type names.
   public ImmutableList<Tree.Ident> remaining() {
     return remaining;
   }

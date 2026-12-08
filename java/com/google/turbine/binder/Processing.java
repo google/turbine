@@ -70,7 +70,7 @@ import javax.lang.model.SourceVersion;
 import javax.lang.model.element.TypeElement;
 import org.jspecify.annotations.Nullable;
 
-/** Top level annotation processing logic, see also {@link Binder}. */
+/// Top level annotation processing logic, see also [Binder].
 public class Processing {
 
   static BindingResult process(
@@ -284,7 +284,7 @@ public class Processing {
     }
   }
 
-  /** Returns a map from annotations present in the compilation to the annotated elements. */
+  /// Returns a map from annotations present in the compilation to the annotated elements.
   private static ImmutableSetMultimap<ClassSymbol, Symbol> getAllAnnotations(
       Env<ClassSymbol, TypeBoundClass> env, Iterable<ClassSymbol> syms) {
     ImmutableSetMultimap.Builder<ClassSymbol, Symbol> result = ImmutableSetMultimap.builder();
@@ -394,19 +394,17 @@ public class Processing {
     return processors.build();
   }
 
-  /** Information about any annotation processing performed by this compilation. */
+  /// Information about any annotation processing performed by this compilation.
   @AutoValue
   public abstract static class ProcessorInfo {
 
     abstract ImmutableList<Processor> processors();
 
-    /**
-     * The classloader to use for annotation processor implementations, and any annotations they
-     * access reflectively.
-     */
+    /// The classloader to use for annotation processor implementations, and any annotations they
+    /// access reflectively.
     abstract @Nullable ClassLoader loader();
 
-    /** Command line annotation processing options, passed to javac with {@code -Akey=value}. */
+    /// Command line annotation processing options, passed to javac with `-Akey=value`.
     abstract ImmutableMap<String, String> options();
 
     public abstract SourceVersion sourceVersion();

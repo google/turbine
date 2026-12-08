@@ -16,7 +16,7 @@
 
 package com.google.turbine.model;
 
-/** Type declaration kind. */
+/// Type declaration kind.
 public enum TurbineTyKind {
   CLASS,
   INTERFACE,

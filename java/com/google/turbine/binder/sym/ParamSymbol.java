@@ -19,7 +19,7 @@ package com.google.turbine.binder.sym;
 import com.google.errorprone.annotations.Immutable;
 import org.jspecify.annotations.Nullable;
 
-/** A parameter symbol. */
+/// A parameter symbol.
 @Immutable
 public class ParamSymbol implements Symbol {
   private final MethodSymbol owner;
@@ -32,23 +32,19 @@ public class ParamSymbol implements Symbol {
     this.name = name;
   }
 
-  /** The enclosing method. */
+  /// The enclosing method.
   public MethodSymbol owner() {
     return owner;
   }
 
-  /**
-   * The 0-based index of the parameter in its enclosing method's parameter list, or {@code -1} for
-   * a receiver parameter.
-   */
+  /// The 0-based index of the parameter in its enclosing method's parameter list, or `-1` for a
+  /// receiver parameter.
   public int index() {
     return index;
   }
 
-  /**
-   * The parameter name, or {@code null} if unknown (e.g. from bytecode without a {@code
-   * MethodParameters} attribute).
-   */
+  /// The parameter name, or `null` if unknown (e.g. from bytecode without a `MethodParameters`
+  /// attribute).
   public @Nullable String name() {
     return name;
   }

@@ -21,7 +21,7 @@ import com.google.turbine.diag.SourceFile;
 import com.google.turbine.diag.TurbineError;
 import com.google.turbine.diag.TurbineError.ErrorKind;
 
-/** Preprocesses Unicode escape characters in Java source code, as described in JLS §3.3. */
+/// Preprocesses Unicode escape characters in Java source code, as described in JLS §3.3.
 public class UnicodeEscapePreprocessor {
 
   public static final char ASCII_SUB = 0x1A;
@@ -38,17 +38,17 @@ public class UnicodeEscapePreprocessor {
     this.input = source.source();
   }
 
-  /** Returns the current position in the input. */
+  /// Returns the current position in the input.
   public int position() {
     return idx - 1;
   }
 
-  /** Returns true if all input has been read. */
+  /// Returns true if all input has been read.
   public boolean done() {
     return idx >= input.length();
   }
 
-  /** Returns the next unescaped Unicode input character. */
+  /// Returns the next unescaped Unicode input character.
   public int next() {
     // Fast-path BMP characters other than backslash (which may start a Unicode escape) and high
     // surrogates (which must be paired with a low surrogate in eat()).
@@ -74,9 +74,7 @@ public class UnicodeEscapePreprocessor {
     return ch;
   }
 
-  /**
-   * Advances past contiguous ASCII whitespace characters and returns the next unescaped character.
-   */
+  /// Advances past contiguous ASCII whitespace characters and returns the next unescaped character.
   public int skipWhitespace() {
     String in = this.input;
     int len = in.length();
@@ -93,10 +91,8 @@ public class UnicodeEscapePreprocessor {
     return next();
   }
 
-  /**
-   * Advances past contiguous ASCII identifier part characters and returns the next unescaped
-   * character.
-   */
+  /// Advances past contiguous ASCII identifier part characters and returns the next unescaped
+  /// character.
   public int eatIdentifier() {
     String in = this.input;
     int len = in.length();
@@ -128,7 +124,7 @@ public class UnicodeEscapePreprocessor {
     return c;
   }
 
-  /** The characters that can be skipped in a balanced block outside comments and literals. */
+  /// The characters that can be skipped in a balanced block outside comments and literals.
   private static final boolean[] skippable = new boolean[128];
 
   static {
@@ -146,18 +142,16 @@ public class UnicodeEscapePreprocessor {
     }
   }
 
-  /**
-   * Attempts to skip the rest of a balanced {@code { ... }} block without tokenizing it. The
-   * opening brace must just have been consumed, with {@link #ch} holding the lookahead character
-   * immediately following it.
-   *
-   * <p>Only the common case is handled: comments without backslashes, and string and character
-   * literals whose only escapes are simple (non-Unicode) escape sequences. Returns the next
-   * lookahead character after the matching closing brace, or {@code -1} if the block contains
-   * anything else (such as Unicode escapes, text blocks, unterminated literals or comments, or
-   * unexpected characters), leaving the preprocessor state unchanged so the caller can fall back to
-   * tokenizing.
-   */
+  /// Attempts to skip the rest of a balanced `{ ... }` block without tokenizing it. The opening
+  /// brace must just have been consumed, with [#ch] holding the lookahead character immediately
+  /// following it.
+  ///
+  /// Only the common case is handled: comments without backslashes, and string and character
+  /// literals whose only escapes are simple (non-Unicode) escape sequences. Returns the next
+  /// lookahead character after the matching closing brace, or `-1` if the block contains anything
+  /// else (such as Unicode escapes, text blocks, unterminated literals or comments, or unexpected
+  /// characters), leaving the preprocessor state unchanged so the caller can fall back to
+  /// tokenizing.
   public int skipBalancedBlock() {
     String in = this.input;
     int len = in.length();
@@ -207,15 +201,13 @@ public class UnicodeEscapePreprocessor {
     return -1;
   }
 
-  /**
-   * Returns true for characters in comments and literals that require full lexical analysis:
-   * backslashes, which may start escapes, ASCII SUB, and surrogates.
-   */
+  /// Returns true for characters in comments and literals that require full lexical analysis:
+  /// backslashes, which may start escapes, ASCII SUB, and surrogates.
   private static boolean isSpecial(char c) {
     return c == '\\' || c == ASCII_SUB || Character.isSurrogate(c);
   }
 
-  /** Skips a line comment after the {@code //}, returning the index after the line terminator. */
+  /// Skips a line comment after the `//`, returning the index after the line terminator.
   private static int skipLineComment(String in, int i) {
     while (i < in.length()) {
       char c = in.charAt(i++);
@@ -229,7 +221,7 @@ public class UnicodeEscapePreprocessor {
     return -1;
   }
 
-  /** Skips a traditional comment, returning the index after the closing delimiter. */
+  /// Skips a traditional comment, returning the index after the closing delimiter.
   private static int skipBlockComment(String in, int i) {
     while (i < in.length()) {
       char c = in.charAt(i++);
@@ -243,11 +235,9 @@ public class UnicodeEscapePreprocessor {
     return -1;
   }
 
-  /**
-   * Skips a string or character literal after the opening {@code quote}, returning the index after
-   * the closing {@code quote}. Unicode escapes aren't supported, and the digits after the first one
-   * in an octal escape are skipped as ordinary characters.
-   */
+  /// Skips a string or character literal after the opening `quote`, returning the index after the
+  /// closing `quote`. Unicode escapes aren't supported, and the digits after the first one in an
+  /// octal escape are skipped as ordinary characters.
   private static int skipLiteral(String in, int i, char quote) {
     while (i < in.length()) {
       char c = in.charAt(i++);
@@ -265,12 +255,12 @@ public class UnicodeEscapePreprocessor {
     return -1;
   }
 
-  /** Returns a substring of the raw (escaped) input. */
+  /// Returns a substring of the raw (escaped) input.
   public String readString(int from, int to) {
     return input.substring(from, to);
   }
 
-  /** Consumes a Unicode escape. */
+  /// Consumes a Unicode escape.
   private void unicodeEscape() {
     eat();
     if (ch != 'u') {
@@ -293,7 +283,7 @@ public class UnicodeEscapePreprocessor {
     evenLeadingSlashes = ch != '\\';
   }
 
-  /** Consumes a hex digit. */
+  /// Consumes a hex digit.
   private int hexDigit(int d) {
     return switch (d) {
       case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' -> (d - '0');

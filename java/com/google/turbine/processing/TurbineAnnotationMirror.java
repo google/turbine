@@ -46,10 +46,8 @@ import javax.lang.model.type.ErrorType;
 import javax.lang.model.type.TypeMirror;
 import org.jspecify.annotations.Nullable;
 
-/**
- * An implementation of {@link AnnotationMirror} and {@link AnnotationValue} backed by {@link
- * AnnoInfo} and {@link Const.Value}.
- */
+/// An implementation of [AnnotationMirror] and [AnnotationValue] backed by [AnnoInfo] and
+/// [Const.Value].
 public class TurbineAnnotationMirror implements TurbineAnnotationValueMirror, AnnotationMirror {
 
   public static TurbineAnnotationValueMirror annotationValue(ModelFactory factory, Const value) {

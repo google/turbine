@@ -89,7 +89,7 @@ import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 
-/** An integration test for accessing type annotations during annotation processing. */
+/// An integration test for accessing type annotations during annotation processing.
 @RunWith(Parameterized.class)
 public class TurbineTypeAnnotationMirrorTest {
 
@@ -316,10 +316,8 @@ public class TurbineTypeAnnotationMirrorTest {
     assertWithMessage(test).that(turbineBytecode).containsExactlyEntriesIn(javacOutput);
   }
 
-  /**
-   * An annotation processor that records all type annotations, and their positions, on elements in
-   * the compilation.
-   */
+  /// An annotation processor that records all type annotations, and their positions, on elements in
+  /// the compilation.
   @SupportedAnnotationTypes("*")
   public static class TypeAnnotationRecorder extends AbstractProcessor {
 

@@ -24,36 +24,34 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/**
- * An env that permits an analysis pass to access information about symbols from the current pass,
- * recursively. Cycles are detected, and result in an {@link LazyBindingError} being thrown.
- *
- * <p>This is used primarily for resolving the supertype hierarchy in {@code HierarchyBinder}. The
- * supertype hierarchy forms a directed acyclic graph, and {@code HierarchyBinder} needs to process
- * classes in a topological sort order of that graph. Unfortuntately, we can't produce a suitable
- * sort order until the graph exists.
- *
- * <p>This class is not thread-safe.
- *
- * @param <T> the interface type of the bound node {@link V}, shared by any underlying environments.
- * @param <V> a specific implementation of {@code T}. For example, during hierarchy binding {@code
- *     SourceHeaderBoundClass} nodes are being completed from the sources being compiled, and the
- *     analysis of a given symbol may require looking up {@code HeaderBoundClass} nodes that will
- *     either be backed by other {@code SourceHeaderBoundClass} nodes or {@code BytecodeBoundClass}
- *     nodes. So the phase uses an {@code LazyEnv<HeaderBoundClass, SourceHeaderBoundClass>}.
- */
+/// An env that permits an analysis pass to access information about symbols from the current pass,
+/// recursively. Cycles are detected, and result in an [LazyBindingError] being thrown.
+///
+/// This is used primarily for resolving the supertype hierarchy in `HierarchyBinder`. The supertype
+/// hierarchy forms a directed acyclic graph, and `HierarchyBinder` needs to process classes in a
+/// topological sort order of that graph. Unfortuntately, we can't produce a suitable sort order
+/// until the graph exists.
+///
+/// This class is not thread-safe.
+///
+/// @param <T> the interface type of the bound node [V], shared by any underlying environments.
+/// @param <V> a specific implementation of `T`. For example, during hierarchy binding
+///   `SourceHeaderBoundClass` nodes are being completed from the sources being compiled, and the
+///   analysis of a given symbol may require looking up `HeaderBoundClass` nodes that will either be
+///   backed by other `SourceHeaderBoundClass` nodes or `BytecodeBoundClass` nodes. So the phase
+///   uses an `LazyEnv<HeaderBoundClass, SourceHeaderBoundClass>`.
 public class LazyEnv<S extends Symbol, T, V extends T> implements Env<S, V> {
 
-  /** The list of symbols that are currently being processed, used to check for cycles. */
+  /// The list of symbols that are currently being processed, used to check for cycles.
   private final LinkedHashSet<S> seen = new LinkedHashSet<>();
 
-  /** Lazy value providers for the symbols in the environment. */
+  /// Lazy value providers for the symbols in the environment.
   private final ImmutableMap<S, Completer<S, T, V>> completers;
 
-  /** Values that have already been computed. */
+  /// Values that have already been computed.
   private final Map<S, @Nullable V> cache = new LinkedHashMap<>();
 
-  /** An underlying env of already-computed {@code T}s that can be queried during completion. */
+  /// An underlying env of already-computed `T`s that can be queried during completion.
   private final Env<S, T> rec;
 
   public LazyEnv(ImmutableMap<S, Completer<S, T, V>> completers, Env<S, ? extends T> base) {
@@ -80,13 +78,13 @@ public class LazyEnv<S extends Symbol, T, V extends T> implements Env<S, V> {
     return null;
   }
 
-  /** A lazy value provider which is given access to the current environment. */
+  /// A lazy value provider which is given access to the current environment.
   public interface Completer<S extends Symbol, T, V extends T> {
-    /** Provides the value for the given symbol in the current environment. */
+    /// Provides the value for the given symbol in the current environment.
     @Nullable V complete(Env<S, T> env, S k);
   }
 
-  /** Indicates that a completer tried to complete itself, possibly transitively. */
+  /// Indicates that a completer tried to complete itself, possibly transitively.
   public static class LazyBindingError extends Error {
     public LazyBindingError(String message) {
       super(message);

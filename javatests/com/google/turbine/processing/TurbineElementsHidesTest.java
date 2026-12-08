@@ -221,7 +221,7 @@ public class TurbineElementsHidesTest {
     }
   }
 
-  /** Compiles the test input with turbine. */
+  /// Compiles the test input with turbine.
   private HidesTester runTurbine() throws IOException {
     ImmutableList<CompUnit> units =
         input.sources().entrySet().stream()
@@ -240,7 +240,7 @@ public class TurbineElementsHidesTest {
     return new HidesTester(elements, collectElements(typeElements));
   }
 
-  /** Compiles the test input with turbine. */
+  /// Compiles the test input with turbine.
   private HidesTester runJavac() throws Exception {
     DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
     JavacTask javacTask =
@@ -263,7 +263,7 @@ public class TurbineElementsHidesTest {
     return new HidesTester(elements, collectElements(typeElements));
   }
 
-  /** Scans a test compilation for elements to use as test inputs. */
+  /// Scans a test compilation for elements to use as test inputs.
   private ImmutableMap<String, Element> collectElements(List<? extends TypeElement> typeElements) {
     Map<String, Element> elements = new HashMap<>();
     for (TypeElement typeElement : typeElements) {
@@ -282,7 +282,7 @@ public class TurbineElementsHidesTest {
     return ImmutableMap.copyOf(elements);
   }
 
-  /** A unique string representation of an element. */
+  /// A unique string representation of an element.
   private static String key(Element e) {
     ArrayDeque<Name> names = new ArrayDeque<>();
     Element curr = e;

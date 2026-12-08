@@ -19,13 +19,11 @@ package com.google.turbine.binder.sym;
 import com.google.errorprone.annotations.Immutable;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A class symbol.
- *
- * <p>Turbine identifies classes by their binary string name. Symbols are immutable and do not hold
- * any semantic information: the information that has been determined at the current phase (e.g.
- * about super-types and members) is held externally.
- */
+/// A class symbol.
+///
+/// Turbine identifies classes by their binary string name. Symbols are immutable and do not hold
+/// any semantic information: the information that has been determined at the current phase (e.g.
+/// about super-types and members) is held externally.
 // TODO(cushon): investigate performance impact of interning names/symbols
 @Immutable
 public class ClassSymbol implements Symbol {
@@ -74,7 +72,7 @@ public class ClassSymbol implements Symbol {
     return o instanceof ClassSymbol classSymbol && className.equals(classSymbol.className);
   }
 
-  /** The JVMS 4.2.1 binary name of the class. */
+  /// The JVMS 4.2.1 binary name of the class.
   public String binaryName() {
     return className;
   }
