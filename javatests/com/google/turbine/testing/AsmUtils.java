@@ -68,7 +68,21 @@ public final class AsmUtils {
     return bytes;
   }
 
+  private static boolean isPreview(byte[] bytes) {
+    if (bytes == null
+        || bytes.length < 8
+        || bytes[0] != (byte) 0xCA
+        || bytes[1] != (byte) 0xFE
+        || bytes[2] != (byte) 0xBA
+        || bytes[3] != (byte) 0xBE) {
+      return false;
+    }
+    int minor = ((bytes[4] & 0xFF) << 8) | (bytes[5] & 0xFF);
+    return minor == 0xFFFF;
+  }
+
   public static String textify(byte[] bytes, boolean skipDebug) {
+    boolean isPreview = isPreview(bytes);
     bytes = maybeLowerVersion(bytes);
     Printer textifier = new Textifier();
     StringWriter sw = new StringWriter();
@@ -78,7 +92,13 @@ public final class AsmUtils {
             ClassReader.SKIP_FRAMES
                 | ClassReader.SKIP_CODE
                 | (skipDebug ? ClassReader.SKIP_DEBUG : 0));
-    return sw.toString();
+    String result = sw.toString();
+    if (isPreview) {
+      result =
+          result.replaceFirst(
+              "// class version \\d+\\.65535 \\(-?\\d+\\)", "// class version preview");
+    }
+    return result;
   }
 
   private AsmUtils() {}
