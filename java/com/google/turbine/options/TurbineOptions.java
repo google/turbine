@@ -35,7 +35,7 @@ import java.util.Optional;
  * @param headerCompilationOutput The header compilation output jar.
  * @param processorPath Paths to annotation processor artifacts.
  * @param processors Annotation processor class names.
- * @param builtinProcessors Class names of annotation processor that are built in.
+ * @param builtinProcessors Class names of annotation processors that are built in.
  * @param sourceJars Source jars for compilation.
  * @param outputDeps Output jdeps file.
  * @param outputManifest Output manifest file.
@@ -116,7 +116,7 @@ public record TurbineOptions(
     return parallel && javacOpts().parallel();
   }
 
-  /// This modes controls how a probablistic Java classpath reduction is used. For each mode except
+  /// This mode controls how probabilistic Java classpath reduction is used. For each mode except
   /// `NONE` a speculative compilation is performed against a subset of the original classpath. If
   /// it fails due to a missing symbol, it is retried with the original transitive classpath.
   public enum ReducedClasspathMode {

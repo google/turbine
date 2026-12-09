@@ -61,7 +61,7 @@ public class AnnotationMetadata {
     return target;
   }
 
-  /// The container annotation for `@Repeated` annotations.
+  /// The container annotation for `@Repeatable` annotations.
   public @Nullable ClassSymbol repeatable() {
     return repeatable;
   }

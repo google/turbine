@@ -48,7 +48,7 @@ import org.jspecify.annotations.Nullable;
 /// A JVMS §4 class file reader.
 public class ClassReader {
 
-  /// Reads the given bytes into an [ClassFile].
+  /// Reads the given bytes into a [ClassFile].
   public static ClassFile read(Supplier<String> path, byte[] bytes) {
     return new ClassReader(path, bytes).read();
   }

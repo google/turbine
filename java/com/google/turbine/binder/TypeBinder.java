@@ -546,7 +546,7 @@ public class TypeBinder {
     return type;
   }
 
-  /// A generated for synthetic [MethodSymbol]s.
+  /// A generator for synthetic [MethodSymbol]s.
   ///
   /// Each [MethodSymbol] contains an index into its enclosing class, to enable comparing the
   /// symbols for equality. For synthetic methods we use an arbitrary unique negative index.

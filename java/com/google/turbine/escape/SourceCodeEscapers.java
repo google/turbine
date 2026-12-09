@@ -38,7 +38,7 @@ public final class SourceCodeEscapers {
 
   private static final char[] HEX_DIGITS = "0123456789abcdef".toCharArray();
 
-  /// Returns an [CharEscaper] instance that escapes special characters in a string so it can safely
+  /// Returns a [CharEscaper] instance that escapes special characters in a string so it can safely
   /// be included in either a Java character literal or string literal. This is the preferred way to
   /// escape Java characters for use in String or character literals.
   ///

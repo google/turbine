@@ -40,7 +40,7 @@ public class SimpleEnv<K extends Symbol, V> implements Env<K, V> {
     return map;
   }
 
-  /// A builder for [SimpleEnv]static.
+  /// A builder for [SimpleEnv]s.
   public static class Builder<K extends Symbol, V> {
     private final Map<K, V> map = new LinkedHashMap<>();
 

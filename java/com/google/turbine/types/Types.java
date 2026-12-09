@@ -263,12 +263,12 @@ public final class Types {
     return a.sym().equals(b.sym()) && isSameTypes(a.targs(), b.targs());
   }
 
-  /// Returns true if type `a` is a subtype of type `b`. See JLS 4.1.0, 'subtyping'.
+  /// Returns true if type `a` is a subtype of type `b`. See JLS 4.10, 'subtyping'.
   public boolean isSubtype(Type a, Type b) {
     return isSubtype(a, b, /* strict= */ true);
   }
 
-  /// Returns true if type `a` is a subtype of type `b`. See JLS 4.1.0, 'subtyping'.
+  /// Returns true if type `a` is a subtype of type `b`. See JLS 4.10, 'subtyping'.
   ///
   /// @param strict true if raw types should not be considered subtypes of parameterized types. See
   ///   also [#isAssignable], which sets `strict` to `false` to handle unchecked conversions.

@@ -101,14 +101,14 @@ public final class Sig {
       return pkg;
     }
 
-    /// A list of a simple names, containing at least one top-level type and possible repeated
-    /// member class names. Each element may include type arguments.
+    /// A list of simple names, containing at least one top-level type and possibly repeated member
+    /// class names. Each element may include type arguments.
     ///
     /// It's possible for the top-level type to be a desugared nested class with no type arguments,
     /// in this case the first element is the simple name of the lowered type, e.g. in
-    /// `Foo$Bar<X>.<Y>` the first element may be an nested class `Bar` with an enclosing type
-    /// `Foo`, but it may also be a top-level class that was named `Foo$Bar` in source. The
-    /// signature is the same either way.
+    /// `Foo$Bar<X>.<Y>` the first element may be a nested class `Bar` with an enclosing type `Foo`,
+    /// but it may also be a top-level class that was named `Foo$Bar` in source. The signature is
+    /// the same either way.
     public ImmutableList<SimpleClassTySig> classes() {
       return classes;
     }
@@ -143,8 +143,8 @@ public final class Sig {
 
   /// A wildcard type.
   ///
-  /// Wildcard are represented as first class types, instead only allowing them as top-level type
-  /// arguments. This diverges from the buggy grammar in JVMS 4.7.9.1, see:
+  /// Wildcards are represented as first class types, instead of only allowing them as top-level
+  /// type arguments. This diverges from the buggy grammar in JVMS 4.7.9.1, see:
   /// http://mail.openjdk.java.net/pipermail/compiler-dev/2016-October/010450.html
   public abstract static class WildTySig extends TySig {
     /// A wildcard bound kind.
@@ -186,7 +186,7 @@ public final class Sig {
     }
   }
 
-  /// An lower-bounded wildcard.
+  /// A lower-bounded wildcard.
   public static class LowerBoundTySig extends WildTySig {
 
     private final TySig bound;

@@ -152,7 +152,7 @@ public final class Zip {
       return cdindex < cd.limit();
     }
 
-    /// Returns a [Entry] for the current CEN entry.
+    /// Returns an [Entry] for the current CEN entry.
     @Override
     public Entry next() {
       // TODO(cushon): technically we're supposed to throw NSEE

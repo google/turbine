@@ -848,7 +848,7 @@ public abstract class TurbineElement implements Element {
     }
   }
 
-  /// An [VariableElement] implementation backed by a [FieldSymbol].
+  /// A [VariableElement] implementation backed by a [FieldSymbol].
   public static class TurbineFieldElement extends TurbineElement implements VariableElement {
 
     private static final class FieldElementState extends ElementState {

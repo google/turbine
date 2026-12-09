@@ -53,7 +53,7 @@ import org.jspecify.annotations.Nullable;
 
 /// Removes private members.
 ///
-/// Private fields and method are removed. Private member classes are removed if they are not
+/// Private fields and methods are removed. Private member classes are removed if they are not
 /// referenced in the signatures of any non-private APIs.
 class RemovePrivateMembers {
 

@@ -292,7 +292,7 @@ public final class Binder {
         Statistics.empty());
   }
 
-  /// Records enclosing declarations of member classes, and group classes by compilation unit.
+  /// Records enclosing declarations of member classes, and groups classes by compilation unit.
   static SimpleEnv<ClassSymbol, SourceBoundClass> bindSourceBoundClasses(
       ImmutableList<PreprocessedCompUnit> units) {
     SimpleEnv.Builder<ClassSymbol, SourceBoundClass> envBuilder = SimpleEnv.builder();

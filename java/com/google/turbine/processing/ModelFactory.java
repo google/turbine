@@ -85,7 +85,7 @@ import javax.lang.model.type.NoType;
 import javax.lang.model.type.NullType;
 import javax.lang.model.type.TypeMirror;
 
-/// A factoy for turbine's implementations of [Element] and [TypeMirror].
+/// A factory for turbine's implementations of [Element] and [TypeMirror].
 ///
 /// The model provided by those interfaces contains cycles between types and elements, e.g.
 /// [Element#asType] and [javax.lang.model.type.DeclaredType#asElement]. Turbine's internal model

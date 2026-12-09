@@ -59,7 +59,7 @@ public class WildImportIndex implements ImportScope {
     return new WildImportIndex(packageScopes.build());
   }
 
-  /// Full resolve the type for a non-static on-demand import.
+  /// Fully resolve the type for a non-static on-demand import.
   private static @Nullable ImportScope onDemandImport(
       TopLevelIndex cpi, ImportDecl i, final CanonicalSymbolResolver importResolver) {
     ImmutableList.Builder<String> flatNames = ImmutableList.builder();

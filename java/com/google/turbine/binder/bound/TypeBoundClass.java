@@ -246,7 +246,7 @@ public interface TypeBoundClass extends HeaderBoundClass {
       return tyParams;
     }
 
-    /// Type return type, possibly {#link Type#VOID}.
+    /// The return type, possibly [Type#VOID].
     public Type returnType() {
       return returnType;
     }

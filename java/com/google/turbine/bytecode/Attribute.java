@@ -239,7 +239,7 @@ interface Attribute {
     ImmutableList<TypeAnnotationInfo> annotations();
   }
 
-  /// A JVMS §4.7.20 RuntimeInvisibleTypeAnnotations attribute.
+  /// A JVMS §4.7.21 RuntimeInvisibleTypeAnnotations attribute.
   class RuntimeInvisibleTypeAnnotations implements TypeAnnotations {
     final ImmutableList<TypeAnnotationInfo> annotations;
 
@@ -334,7 +334,7 @@ interface Attribute {
     }
   }
 
-  /// A JVMS §4.7.29 NestHost attribute.
+  /// A JVMS §4.7.29 NestMembers attribute.
   class NestMembers implements Attribute {
 
     private final ImmutableList<String> classes;

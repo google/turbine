@@ -85,7 +85,8 @@ public final class Transitive {
         ClassWriter.writeClass(trimClass(info.classFile(), info.jarFile())));
   }
 
-  /// Removes information from repackaged classes that will not be needed by upstream compilations.
+  /// Removes information from repackaged classes that will not be needed by downstream
+  /// compilations.
   public static ClassFile trimClass(ClassFile cf, @Nullable String jarFile) {
     // drop non-constant fields
     ImmutableList.Builder<FieldInfo> fields = ImmutableList.builder();

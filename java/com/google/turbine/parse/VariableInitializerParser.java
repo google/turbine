@@ -27,9 +27,9 @@ import java.util.List;
 /// Pre-process variable initializer expressions to handle multi-variable declarations.
 ///
 /// Turbine needs to be able to parse compile-time constant expressions in constant variable
-/// intializers and annotations. Parsing JLS 15.28 constant expressions is much easier than parsing
+/// initializers and annotations. Parsing JLS 15.28 constant expressions is much easier than parsing
 /// the full expression language, so we pre-process variable initializers to extract the expression
-/// and then parse it with an simple constant expression parser that fails if it sees an expression
+/// and then parse it with a simple constant expression parser that fails if it sees an expression
 /// it doesn't understand.
 ///
 /// To extract the (possibly constant) expression, we can usually just scan ahead to the semi-colon
@@ -84,7 +84,7 @@ public class VariableInitializerParser {
     token = lexer.next();
   }
 
-  /// Returns lists of tokens for individual initializers in a (mutli-)variable initializer.
+  /// Returns lists of tokens for individual initializers in a (multi-)variable initializer.
   public List<List<SavedToken>> parseInitializers() {
     OUTER:
     while (true) {

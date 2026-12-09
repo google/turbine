@@ -36,7 +36,7 @@ public class RecordComponentSymbol implements Symbol {
     return owner;
   }
 
-  /// The parameter name.
+  /// The record component name.
   public String name() {
     return name;
   }

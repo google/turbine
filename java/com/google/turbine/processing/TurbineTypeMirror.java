@@ -237,7 +237,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /// An [ArrayType] implementation backed by a [ArrayTy].
+  /// An [ArrayType] implementation backed by an [ArrayTy].
   static class TurbineArrayType extends TurbineTypeMirror implements ArrayType {
 
     @Override
@@ -273,7 +273,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /// An [ErrorType] implementation backed by a [ErrorTy].
+  /// An [ErrorType] implementation backed by an [ErrorTy].
   static class TurbineErrorType extends TurbineTypeMirror implements ErrorType {
 
     private final ErrorTy type;
@@ -368,7 +368,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /// The absence of a type, {@see javax.lang.model.util.Types#getNoType}.
+  /// The absence of a type, [javax.lang.model.util.Types#getNoType].
   static class TurbineNoType extends TurbineTypeMirror implements NoType {
 
     @Override
@@ -406,7 +406,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /// A void type, {@see javax.lang.model.util.Types#getNoType}.
+  /// A void type, [javax.lang.model.util.Types#getNoType].
   static class TurbineVoidType extends TurbineTypeMirror implements NoType {
 
     @Override
@@ -561,7 +561,7 @@ public abstract class TurbineTypeMirror implements TypeMirror {
     }
   }
 
-  /// A [IntersectionType] implementation backed by a [IntersectionTy].
+  /// An [IntersectionType] implementation backed by an [IntersectionTy].
   static class TurbineIntersectionType extends TurbineTypeMirror implements IntersectionType {
 
     @Override

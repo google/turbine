@@ -90,7 +90,7 @@ public class TurbineTypes implements Types {
     return factory.types().isSameType(t1, t2);
   }
 
-  /// Returns true if type `a` is a subtype of type `b`. See JLS 4.1.0, 'subtyping'.
+  /// Returns true if type `a` is a subtype of type `b`. See JLS 4.10, 'subtyping'.
   @Override
   public boolean isSubtype(TypeMirror a, TypeMirror b) {
     return factory.types().isSubtype(asTurbineType(a), asTurbineType(b));

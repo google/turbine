@@ -25,11 +25,11 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /// An env that permits an analysis pass to access information about symbols from the current pass,
-/// recursively. Cycles are detected, and result in an [LazyBindingError] being thrown.
+/// recursively. Cycles are detected, and result in a [LazyBindingError] being thrown.
 ///
 /// This is used primarily for resolving the supertype hierarchy in `HierarchyBinder`. The supertype
 /// hierarchy forms a directed acyclic graph, and `HierarchyBinder` needs to process classes in a
-/// topological sort order of that graph. Unfortuntately, we can't produce a suitable sort order
+/// topological sort order of that graph. Unfortunately, we can't produce a suitable sort order
 /// until the graph exists.
 ///
 /// This class is not thread-safe.
@@ -39,7 +39,7 @@ import org.jspecify.annotations.Nullable;
 ///   `SourceHeaderBoundClass` nodes are being completed from the sources being compiled, and the
 ///   analysis of a given symbol may require looking up `HeaderBoundClass` nodes that will either be
 ///   backed by other `SourceHeaderBoundClass` nodes or `BytecodeBoundClass` nodes. So the phase
-///   uses an `LazyEnv<HeaderBoundClass, SourceHeaderBoundClass>`.
+///   uses a `LazyEnv<HeaderBoundClass, SourceHeaderBoundClass>`.
 public class LazyEnv<S extends Symbol, T, V extends T> implements Env<S, V> {
 
   /// The list of symbols that are currently being processed, used to check for cycles.

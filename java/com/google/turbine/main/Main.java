@@ -278,8 +278,8 @@ public final class Main {
     return bind(executor, options, units, bootclasspath, classPath);
   }
 
-  /// Writes a jdeps proto that indiciates to Blaze that the transitive classpath compilation
-  /// failed, and it should fall back to the transitive classpath. Used only when
+  /// Writes a jdeps proto that indicates to Blaze that the reduced classpath compilation failed,
+  /// and it should fall back to the transitive classpath. Used only when
   /// [ReducedClasspathMode#BAZEL_REDUCED].
   public static void writeJdepsForFallback(TurbineOptions options) throws IOException {
     try (OutputStream os =

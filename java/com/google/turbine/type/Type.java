@@ -94,7 +94,7 @@ public interface Type {
 
   /// A class type.
   ///
-  /// Qualified types (e.g. `OuterClass<Foo>.InnerClass<Bar>`) are repesented as a list
+  /// Qualified types (e.g. `OuterClass<Foo>.InnerClass<Bar>`) are represented as a list of
   /// [SimpleClassTy]s (enclosing types first), each of which contains a [ClassSymbol] and an
   /// optional list of type arguments.
   @AutoValue
@@ -316,7 +316,7 @@ public interface Type {
       return new AutoValue_Type_PrimTy(tykind, annos);
     }
 
-    /// The primtive type kind.
+    /// The primitive type kind.
     public abstract TurbineConstantTypeKind primkind();
 
     @Override
@@ -399,7 +399,7 @@ public interface Type {
     public abstract int hashCode();
   }
 
-  /// An lower-bounded wildcard type.
+  /// A lower-bounded wildcard type.
   @AutoValue
   abstract class WildLowerBoundedTy extends WildTy {
 

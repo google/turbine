@@ -132,12 +132,12 @@ public class ClassFile {
     return permits;
   }
 
-  /// Methods declared by this class or interfaces type.
+  /// Methods declared by this class or interface type.
   public List<MethodInfo> methods() {
     return methods;
   }
 
-  /// Fields declared by this class or interfaces type.
+  /// Fields declared by this class or interface type.
   public List<FieldInfo> fields() {
     return fields;
   }

@@ -41,8 +41,8 @@ import javax.tools.StandardJavaFileManager;
 import javax.tools.StandardLocation;
 import org.jspecify.annotations.Nullable;
 
-/// Binds a [StandardJavaFileManager] to an [ClassPath]. This can be used to share a filemanager
-/// (and associated IO costs) between turbine and javac when running both in the same process.
+/// Binds a [StandardJavaFileManager] to a [ClassPath]. This can be used to share a filemanager (and
+/// associated IO costs) between turbine and javac when running both in the same process.
 public final class FileManagerClassBinder {
 
   public static ClassPath adapt(StandardJavaFileManager fileManager, StandardLocation location) {

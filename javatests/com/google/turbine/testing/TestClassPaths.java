@@ -60,8 +60,8 @@ public final class TestClassPaths {
     }
   }
 
-  /// Return an [TurbineOptions] builder, with either `--bootclasspath` or `--release` set to a JDK
-  /// 8 equivalent.
+  /// Return a [TurbineOptions] builder, with either `--bootclasspath` or `--release` set to a JDK 8
+  /// equivalent.
   public static TurbineOptions.Builder optionsWithBootclasspath() {
     TurbineOptions.Builder options = TurbineOptions.builder();
     if (!BOOTCLASSPATH.isEmpty()) {

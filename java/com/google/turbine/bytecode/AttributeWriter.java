@@ -38,7 +38,7 @@ import com.google.turbine.bytecode.ClassFile.TypeAnnotationInfo;
 import com.google.turbine.model.Const;
 import java.util.List;
 
-/// Writer [Attribute]s to bytecode.
+/// Writes [Attribute]s to bytecode.
 public class AttributeWriter {
 
   private final ConstantPool pool;

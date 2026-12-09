@@ -229,7 +229,7 @@ public abstract sealed class Tree {
       return visitor.visitPrimTy(this, input);
     }
 
-    /// The primtiive type.
+    /// The primitive type.
     public TurbineConstantTypeKind tykind() {
       return tykind;
     }
@@ -414,7 +414,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /// A JLS 15.14 - 14.15 unary expression.
+  /// A JLS 15.14 - 15.15 unary expression.
   public static final class Unary extends Expression {
     private final Expression expr;
     private final TurbineOperatorKind op;
@@ -445,7 +445,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /// A JLS 15.17 - 14.24 binary expression.
+  /// A JLS 15.17 - 15.24 binary expression.
   public static final class Binary extends Expression {
     private final Expression lhs;
     private final Expression rhs;
@@ -1039,7 +1039,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /// A JLS 4.4. type variable declaration.
+  /// A JLS 4.4 type variable declaration.
   public static final class TyParam extends Tree {
     private final Ident name;
     private final ImmutableList<Tree> bounds;
@@ -1328,7 +1328,7 @@ public abstract sealed class Tree {
     }
   }
 
-  /// A JLS 7.7.4 module uses directive.
+  /// A JLS 7.7.4 module provides directive.
   public static final class ModProvides extends ModDirective {
 
     private final ImmutableList<Ident> typeName;
