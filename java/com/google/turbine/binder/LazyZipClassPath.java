@@ -58,7 +58,8 @@ import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 import org.jspecify.annotations.Nullable;
 
-/// A [ClassPath] of jar files, whose classes are bound lazily, one package at a time.
+/// A [ClassPath] of jar files (or of a JDK `ct.sym` archive), whose classes are bound lazily, one
+/// package at a time.
 ///
 /// A compilation typically only uses classes from a small fraction of the packages on its
 /// classpath, so instead of decoding the name of every class and creating a [ClassSymbol], a
@@ -78,6 +79,8 @@ final class LazyZipClassPath implements ClassPath {
   private static final byte[] transitiveSuffixBytes = TRANSITIVE_SUFFIX.getBytes(UTF_8);
   private static final byte[] dotClassBytes = ".class".getBytes(UTF_8);
   private static final byte[] moduleInfoBytes = "module-info".getBytes(UTF_8);
+  private static final byte[] dotSigBytes = ".sig".getBytes(UTF_8);
+  private static final byte[] slashModuleInfoSigBytes = "/module-info.sig".getBytes(UTF_8);
 
   /// Returns a classpath of the given jars.
   static ClassPath bind(TurbineExecutor executor, Collection<Path> paths) {
@@ -91,6 +94,17 @@ final class LazyZipClassPath implements ClassPath {
                 throw new UncheckedIOException("error reading " + path, e);
               }
             }));
+  }
+
+  /// Returns a classpath of the classes for the given release in a JDK `ct.sym` archive, or `null`
+  /// if there aren't any.
+  static @Nullable ClassPath bindCtSym(Path ctSym, char release) throws IOException {
+    JarScan scan = JarScan.scanCtSym(ctSym, release);
+    if (scan.classes.size == 0) {
+      scan.jar.zip().close();
+      return null;
+    }
+    return new LazyZipClassPath(ImmutableList.of(scan));
   }
 
   private static final @Nullable String[] NO_PACKAGES = {};
@@ -166,7 +180,17 @@ final class LazyZipClassPath implements ClassPath {
     }
   }
 
-  private record Jar(Zip.ZipIterable zip, LazyJarPath jarPath) {}
+  private sealed interface Jar {
+    Zip.ZipIterable zip();
+  }
+
+  /// A classpath jar.
+  private record ClassPathJar(Zip.ZipIterable zip, LazyJarPath jarPath) implements Jar {}
+
+  /// A `ct.sym` archive, which contains the classes of each release in entries named
+  /// `<releases>/<module>/<binary name>.sig`, where `<releases>` is a list of releases formatted as
+  /// single characters, see [CtSymClassBinder#formatReleaseVersion].
+  private record CtSymJar(Zip.ZipIterable zip, Path path) implements Jar {}
 
   /// The entries of a jar that are needed to build the index.
   private static final class JarScan {
@@ -189,14 +213,24 @@ final class LazyZipClassPath implements ClassPath {
 
     static JarScan scan(Path path) throws IOException {
       // TODO(cushon): don't leak file descriptors
-      JarScan scan = new JarScan(new Jar(new Zip.ZipIterable(path), new LazyJarPath(path)));
-      scan.jar.zip().forEachEntry(scan::visit);
+      Zip.ZipIterable zip = new Zip.ZipIterable(path);
+      LazyJarPath jarPath = new LazyJarPath(path);
+      JarScan scan = new JarScan(new ClassPathJar(zip, jarPath));
+      zip.forEachEntry(
+          (cdindex, buf, offset, length) -> scan.visit(zip, jarPath, cdindex, buf, offset, length));
       return scan;
     }
 
-    private void visit(int cdindex, byte[] buf, int offset, int length) {
-      Zip.ZipIterable zip = jar.zip();
-      LazyJarPath jarPath = jar.jarPath();
+    static JarScan scanCtSym(Path path, char release) throws IOException {
+      Zip.ZipIterable zip = new Zip.ZipIterable(path);
+      JarScan scan = new JarScan(new CtSymJar(zip, path));
+      zip.forEachEntry((cdindex, buf, offset, length) ->
+          scan.visitCtSym((byte) release, cdindex, buf, offset, length));
+      return scan;
+    }
+
+    private void visit(
+        Zip.ZipIterable zip, LazyJarPath jarPath, int cdindex, byte[] buf, int offset, int length) {
       int end = offset + length;
       if (regionEquals(buf, offset, end, manifestBytes)) {
         // If the classpath jar is a header jar, look up the name of the corresponding regular
@@ -218,6 +252,27 @@ final class LazyZipClassPath implements ClassPath {
         }
       }
       // Other entries are resources, see resources().
+    }
+
+    private void visitCtSym(byte release, int cdindex, byte[] buf, int offset, int length) {
+      int end = offset + length;
+      if (!endsWith(buf, offset, end, dotSigBytes)) {
+        return;
+      }
+      int releasesEnd = indexOf(buf, offset, end, (byte) '/');
+      if (releasesEnd == -1 || indexOf(buf, offset, releasesEnd, release) == -1) {
+        return;
+      }
+      if (endsWith(buf, offset, end, slashModuleInfoSigBytes)) {
+        Zip.Entry entry = jar.zip().entry(cdindex);
+        modules.add(BytecodeBinder.bindModuleInfo(jarFile(jar, entry), entry));
+        return;
+      }
+      int moduleEnd = indexOf(buf, releasesEnd + 1, end, (byte) '/');
+      if (moduleEnd == -1) {
+        return;
+      }
+      classes.add(packageName(buf, moduleEnd + 1, end - dotSigBytes.length), cdindex);
     }
 
     /// Returns the package name of the class whose binary name is `buf[start, end)`.
@@ -425,11 +480,13 @@ final class LazyZipClassPath implements ClassPath {
       for (int i = 0; i < size; i += 3) {
         Jar jar = jars.get(classes[i]);
         Zip.Entry entry = jar.zip().entry(classes[i + 1]);
-        ClassSymbol sym = new ClassSymbol(binaryName(entry.name()));
+        ClassSymbol sym = new ClassSymbol(binaryName(jar, entry.name()));
         if (env.containsKey(sym)) {
           continue;
         }
-        env.put(sym, new BytecodeBoundClass(sym, entry, LazyZipClassPath.this.env, jar.jarPath()));
+        env.put(
+            sym,
+            new BytecodeBoundClass(sym, entry, LazyZipClassPath.this.env, jarFile(jar, entry)));
         // SimpleTopLevelIndex skips a class if there is already a package with the same name, and
         // doesn't create packages with the same name as existing classes.
         String simpleName = sym.simpleName();
@@ -457,11 +514,26 @@ final class LazyZipClassPath implements ClassPath {
     }
   }
 
-  private static String binaryName(String entryName) {
-    return entryName.startsWith(TRANSITIVE_PREFIX)
-        ? entryName.substring(
-            TRANSITIVE_PREFIX.length(), entryName.length() - TRANSITIVE_SUFFIX.length())
-        : entryName.substring(0, entryName.length() - ".class".length());
+  private static String binaryName(Jar jar, String entryName) {
+    return switch (jar) {
+      case ClassPathJar _ ->
+          entryName.startsWith(TRANSITIVE_PREFIX)
+              ? entryName.substring(
+                  TRANSITIVE_PREFIX.length(), entryName.length() - TRANSITIVE_SUFFIX.length())
+              : entryName.substring(0, entryName.length() - ".class".length());
+      case CtSymJar _ -> {
+        // Skip the releases and the module, see JarScan.visitCtSym.
+        int moduleEnd = entryName.indexOf('/', entryName.indexOf('/') + 1);
+        yield entryName.substring(moduleEnd + 1, entryName.length() - ".sig".length());
+      }
+    };
+  }
+
+  private static Supplier<String> jarFile(Jar jar, Zip.Entry entry) {
+    return switch (jar) {
+      case ClassPathJar j -> j.jarPath();
+      case CtSymJar j -> () -> j.path() + "!" + entry.name();
+    };
   }
 
   private final class Index implements TopLevelIndex {
@@ -510,6 +582,9 @@ final class LazyZipClassPath implements ClassPath {
   private Map<String, Supplier<byte[]>> resources() {
     Map<String, Supplier<byte[]>> resources = new HashMap<>();
     for (Jar jar : jars) {
+      if (!(jar instanceof ClassPathJar)) {
+        continue;
+      }
       jar.zip()
           .forEachEntry((cdindex, buf, offset, length) -> {
             int end = offset + length;
@@ -550,6 +625,16 @@ final class LazyZipClassPath implements ClassPath {
       i--;
     }
     return i;
+  }
+
+  /// Returns the index of the first `b` in `buf[start, end)`, or `-1`.
+  private static int indexOf(byte[] buf, int start, int end, byte b) {
+    for (int i = start; i < end; i++) {
+      if (buf[i] == b) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   private static boolean regionEquals(byte[] buf, int start, int end, byte[] bytes) {

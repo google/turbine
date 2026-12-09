@@ -20,24 +20,10 @@ import static com.google.common.base.StandardSystemProperty.JAVA_HOME;
 import static java.util.Objects.requireNonNull;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.base.Supplier;
-import com.google.common.collect.ImmutableMap;
-import com.google.turbine.binder.bound.ModuleInfo;
-import com.google.turbine.binder.bytecode.BytecodeBinder;
-import com.google.turbine.binder.bytecode.BytecodeBoundClass;
-import com.google.turbine.binder.env.Env;
-import com.google.turbine.binder.env.SimpleEnv;
-import com.google.turbine.binder.lookup.SimpleTopLevelIndex;
-import com.google.turbine.binder.lookup.TopLevelIndex;
-import com.google.turbine.binder.sym.ClassSymbol;
-import com.google.turbine.binder.sym.ModuleSymbol;
-import com.google.turbine.zip.Zip;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.HashMap;
-import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /// Constructs a platform [ClassPath] from the current JDK's ct.sym file.
@@ -59,72 +45,7 @@ public final class CtSymClassBinder {
         throw new IllegalStateException("ct.sym does not exist at " + ctSym);
       }
     }
-    Map<ClassSymbol, BytecodeBoundClass> map = new HashMap<>();
-    Map<ModuleSymbol, ModuleInfo> modules = new HashMap<>();
-    SimpleTopLevelIndex.Builder indexBuilder = SimpleTopLevelIndex.builder();
-    Env<ClassSymbol, BytecodeBoundClass> benv =
-        new Env<ClassSymbol, BytecodeBoundClass>() {
-          @Override
-          public @Nullable BytecodeBoundClass get(ClassSymbol sym) {
-            return map.get(sym);
-          }
-        };
-    char releaseChar = formatReleaseVersion(version);
-    for (Zip.Entry ze : new Zip.ZipIterable(ctSym)) {
-      String name = ze.name();
-      if (!name.endsWith(".sig")) {
-        continue;
-      }
-      int idx = name.indexOf('/');
-      if (idx == -1) {
-        continue;
-      }
-      // check if the directory matches the desired release
-      if (name.indexOf(releaseChar, 0, idx) == -1) {
-        continue;
-      }
-      // JDK >= 12 includes the module name as a prefix
-      idx = name.indexOf('/', idx + 1);
-      if (name.endsWith("/module-info.sig")) {
-        ModuleInfo moduleInfo = BytecodeBinder.bindModuleInfo(() -> ctSym + "!" + name, ze);
-        modules.put(new ModuleSymbol(moduleInfo.name()), moduleInfo);
-        continue;
-      }
-      ClassSymbol sym = new ClassSymbol(name.substring(idx + 1, name.length() - ".sig".length()));
-      var bound =
-          map.putIfAbsent(
-              sym, new BytecodeBoundClass(sym, ze, benv, () -> ctSym + "!" + ze.name()));
-      if (bound == null) {
-        indexBuilder.insert(sym);
-      }
-    }
-    if (map.isEmpty()) {
-      // we didn't find any classes for the desired release
-      return null;
-    }
-    Env<ModuleSymbol, ModuleInfo> moduleEnv = new SimpleEnv<>(ImmutableMap.copyOf(modules));
-    TopLevelIndex index = indexBuilder.build();
-    return new ClassPath() {
-      @Override
-      public Env<ClassSymbol, BytecodeBoundClass> env() {
-        return benv;
-      }
-
-      @Override
-      public Env<ModuleSymbol, ModuleInfo> moduleEnv() {
-        return moduleEnv;
-      }
-
-      @Override
-      public TopLevelIndex index() {
-        return index;
-      }
-
-      @Override
-      public @Nullable Supplier<byte[]> resource(String input) {
-        return null;
-      }
-    };
+    return LazyZipClassPath.bindCtSym(ctSym, formatReleaseVersion(version));
   }
 
   // ct.sym contains directories whose names are the concatenation of a list of target versions
