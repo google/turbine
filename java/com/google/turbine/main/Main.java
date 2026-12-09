@@ -166,7 +166,7 @@ public final class Main {
     ImmutableList<CompUnit> units =
         parseAll(executor, closer, options.sources(), options.sourceJars());
 
-    ClassPath bootclasspath = bootclasspath(executor, options);
+    ClassPath bootclasspath = closer.register(bootclasspath(executor, options));
 
     BindingResult bound;
     ReducedClasspathMode reducedClasspathMode = options.reducedClasspathMode();
@@ -181,10 +181,10 @@ public final class Main {
     int transitiveClasspathLength = classPath.size();
     int reducedClasspathLength = classPath.size();
     switch (reducedClasspathMode) {
-      case NONE -> bound = bind(executor, options, units, bootclasspath, classPath);
+      case NONE -> bound = bind(executor, closer, options, units, bootclasspath, classPath);
       case BAZEL_FALLBACK -> {
         reducedClasspathLength = options.reducedClasspathLength();
-        bound = bind(executor, options, units, bootclasspath, classPath);
+        bound = bind(executor, closer, options, units, bootclasspath, classPath);
         transitiveClasspathFallback = true;
       }
       case JAVABUILDER_REDUCED -> {
@@ -192,16 +192,16 @@ public final class Main {
             Dependencies.reduceClasspath(classPath, options.directJars(), options.depsArtifacts());
         reducedClasspathLength = reducedClasspath.size();
         try {
-          bound = bind(executor, options, units, bootclasspath, reducedClasspath);
+          bound = bind(executor, closer, options, units, bootclasspath, reducedClasspath);
         } catch (TurbineError | AnnotationProcessingError e) {
-          bound = fallback(executor, options, units, bootclasspath, classPath);
+          bound = fallback(executor, closer, options, units, bootclasspath, classPath);
           transitiveClasspathFallback = true;
         }
       }
       case BAZEL_REDUCED -> {
         transitiveClasspathLength = options.fullClasspathLength();
         try {
-          bound = bind(executor, options, units, bootclasspath, classPath);
+          bound = bind(executor, closer, options, units, bootclasspath, classPath);
         } catch (TurbineError | AnnotationProcessingError e) {
           writeJdepsForFallback(options);
           return Result.create(
@@ -270,12 +270,13 @@ public final class Main {
   // don't inline this; we want it to show up in profiles
   private static BindingResult fallback(
       TurbineExecutor executor,
+      Closer closer,
       TurbineOptions options,
       ImmutableList<CompUnit> units,
       ClassPath bootclasspath,
       ImmutableList<String> classPath)
       throws IOException {
-    return bind(executor, options, units, bootclasspath, classPath);
+    return bind(executor, closer, options, units, bootclasspath, classPath);
   }
 
   /// Writes a jdeps proto that indicates to Blaze that the reduced classpath compilation failed,
@@ -294,27 +295,43 @@ public final class Main {
 
   private static BindingResult bind(
       TurbineExecutor executor,
+      Closer closer,
       TurbineOptions options,
       ImmutableList<CompUnit> units,
       ClassPath bootclasspath,
       Collection<String> classpath)
       throws IOException {
-    return Binder.bind(
-        executor,
-        BindingRequest.builder()
-            .units(units)
-            .classpath(ClassPathBinder.bindClasspath(executor, toPaths(classpath)))
-            .bootclasspath(bootclasspath)
-            .processorInfo(
-                Processing.initializeProcessors(
-                    /* sourceVersion= */ options.languageVersion().sourceVersion(),
-                    /* javacopts= */ options.javacOpts(),
-                    /* processorNames= */ options.processors(),
-                    ProcessorClassLoader.create(
-                        /* processorPath= */ options.processorPath(),
-                        /* builtinProcessors= */ options.builtinProcessors())))
-            .retainDecls(false)
-            .build());
+    // Close cp on failure instead of registering it with closer upfront so JAVABUILDER_REDUCED
+    // fallback releases the reduced classpath's pooled FDs before binding the full classpath.
+    ClassPath cp = ClassPathBinder.bindClasspath(executor, toPaths(classpath));
+    try {
+      BindingResult result =
+          Binder.bind(
+              executor,
+              BindingRequest.builder()
+                  .units(units)
+                  .classpath(cp)
+                  .bootclasspath(bootclasspath)
+                  .processorInfo(
+                      Processing.initializeProcessors(
+                          /* sourceVersion= */ options.languageVersion().sourceVersion(),
+                          /* javacopts= */ options.javacOpts(),
+                          /* processorNames= */ options.processors(),
+                          ProcessorClassLoader.create(
+                              /* processorPath= */ options.processorPath(),
+                              /* builtinProcessors= */ options.builtinProcessors())))
+                  .retainDecls(false)
+                  .build());
+      closer.register(cp);
+      return result;
+    } catch (Throwable t) {
+      try {
+        cp.close();
+      } catch (IOException suppressed) {
+        t.addSuppressed(suppressed);
+      }
+      throw t;
+    }
   }
 
   private static void usage(TurbineOptions options) {

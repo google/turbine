@@ -22,10 +22,13 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.hash.Hashing;
+import com.google.turbine.testing.TestFds;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.channels.FileChannel;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
@@ -338,21 +341,30 @@ public class ZipTest {
         expectedNames.add(e.name());
         expectedData.put(e.name(), e.data());
       }
-      List<String> rawNames = new ArrayList<>();
-      List<String> entryNames = new ArrayList<>();
-      Map<String, byte[]> actualData = new LinkedHashMap<>();
-      zip.forEachEntry((cdindex, buf, offset, length) -> {
+    }
+    Zip.CentralDirectory cd;
+    try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+      cd = Zip.CentralDirectory.read(path, chan);
+    }
+    List<String> rawNames = new ArrayList<>();
+    List<String> entryNames = new ArrayList<>();
+    Map<String, byte[]> actualData = new LinkedHashMap<>();
+    try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+      cd.forEachEntry((cdindex, buf, offset, length) -> {
         String rawName = new String(buf, offset, length, UTF_8);
-        Zip.Entry entry = zip.entry(cdindex);
         rawNames.add(rawName);
-        entryNames.add(entry.name());
-        actualData.put(rawName, entry.data());
+        entryNames.add(cd.entryName(cdindex));
+        try {
+          actualData.put(rawName, cd.readEntry(chan, cdindex));
+        } catch (IOException e) {
+          throw new UncheckedIOException(e);
+        }
       });
-      assertThat(rawNames).containsExactlyElementsIn(expectedNames).inOrder();
-      assertThat(entryNames).containsExactlyElementsIn(expectedNames).inOrder();
-      for (Map.Entry<String, byte[]> e : expectedData.entrySet()) {
-        assertThat(actualData.get(e.getKey())).isEqualTo(e.getValue());
-      }
+    }
+    assertThat(rawNames).containsExactlyElementsIn(expectedNames).inOrder();
+    assertThat(entryNames).containsExactlyElementsIn(expectedNames).inOrder();
+    for (Map.Entry<String, byte[]> e : expectedData.entrySet()) {
+      assertThat(actualData.get(e.getKey())).isEqualTo(e.getValue());
     }
   }
 
@@ -430,11 +442,13 @@ public class ZipTest {
     // Inflate CENNAM past the end of the central directory.
     ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putChar(cen + Zip.CENNAM, (char) 0x0400);
     Files.write(path, bytes);
-    try (Zip.ZipIterable zip = new Zip.ZipIterable(path)) {
-      assertThrows(
-          IndexOutOfBoundsException.class,
-          () -> zip.forEachEntry((cdindex, buf, offset, length) -> {}));
+    Zip.CentralDirectory cd;
+    try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+      cd = Zip.CentralDirectory.read(path, chan);
     }
+    assertThrows(
+        IndexOutOfBoundsException.class,
+        () -> cd.forEachEntry((cdindex, buf, offset, length) -> {}));
   }
 
   @Test
@@ -463,5 +477,13 @@ public class ZipTest {
     assertThat(e)
         .hasMessageThat()
         .contains("entry5 requires missing zip64 support, please file a bug");
+  }
+
+  @Test
+  public void zipIterable_invalidFileClosesChannel() throws IOException {
+    Path bad = temporaryFolder.newFile("invalid.jar").toPath();
+    Files.writeString(bad, "not a zip");
+    assertThrows(ZipException.class, () -> new Zip.ZipIterable(bad));
+    TestFds.assertOpenFdsUnder(temporaryFolder.getRoot().toPath(), 0);
   }
 }

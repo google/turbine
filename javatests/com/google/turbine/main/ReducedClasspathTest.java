@@ -33,6 +33,7 @@ import com.google.turbine.main.Main.Result;
 import com.google.turbine.options.TurbineOptions.ReducedClasspathMode;
 import com.google.turbine.proto.DepsProto;
 import com.google.turbine.proto.DepsProto.Dependency.Kind;
+import com.google.turbine.testing.TestFds;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
@@ -42,6 +43,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import javax.annotation.processing.AbstractProcessor;
@@ -180,6 +183,78 @@ public class ReducedClasspathTest {
     assertThat(result.transitiveClasspathFallback()).isTrue();
     assertThat(result.reducedClasspathLength()).isEqualTo(2);
     assertThat(result.transitiveClasspathLength()).isEqualTo(3);
+    TestFds.assertOpenFdsUnder(temporaryFolder.getRoot().toPath(), 0);
+  }
+
+  @SupportedAnnotationTypes("*")
+  public static class RecordFdsOnFallbackProcessor extends AbstractProcessor {
+    static final AtomicLong openLibcFdsDuringReduced = new AtomicLong(-1);
+    static final AtomicLong openLibcFdsDuringFallback = new AtomicLong(-1);
+    static final AtomicReference<Path> libcPath = new AtomicReference<>();
+
+    @Override
+    public SourceVersion getSupportedSourceVersion() {
+      return SourceVersion.latestSupported();
+    }
+
+    @Override
+    public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
+      if (processingEnv.getElementUtils().getTypeElement("a.A") == null) {
+        // Trigger JAVABUILDER_REDUCED fallback after binding c.C from libc.jar.
+        if (TestFds.isSupported()) {
+          try {
+            openLibcFdsDuringReduced.set(TestFds.openFdCountUnder(libcPath.get()));
+          } catch (IOException e) {
+            throw new RuntimeException(e);
+          }
+        }
+        throw new RuntimeException("Missing a.A on classpath!");
+      }
+      if (TestFds.isSupported()) {
+        try {
+          openLibcFdsDuringFallback.set(TestFds.openFdCountUnder(libcPath.get()));
+        } catch (IOException e) {
+          throw new RuntimeException(e);
+        }
+      }
+      return false;
+    }
+  }
+
+  @Test
+  public void javabuilderReducedFallbackClosesReducedClassPathBeforeFallback() throws Exception {
+    Path src = temporaryFolder.newFile("Test.java").toPath();
+    Files.write(
+        src,
+        ImmutableList.of(
+            "import c.C;", //
+            "class Test extends C {",
+            "}"),
+        UTF_8);
+
+    Path output = temporaryFolder.newFile("output.jar").toPath();
+    RecordFdsOnFallbackProcessor.openLibcFdsDuringReduced.set(-1);
+    RecordFdsOnFallbackProcessor.openLibcFdsDuringFallback.set(-1);
+    RecordFdsOnFallbackProcessor.libcPath.set(libc);
+
+    Result result =
+        Main.compile(
+            optionsWithBootclasspath()
+                .setOutput(output.toString())
+                .setSources(ImmutableList.of(src.toString()))
+                .setProcessors(ImmutableList.of(RecordFdsOnFallbackProcessor.class.getName()))
+                .setReducedClasspathMode(ReducedClasspathMode.JAVABUILDER_REDUCED)
+                .setClassPath(ImmutableList.of(liba.toString(), libb.toString(), libc.toString()))
+                .setDirectJars(ImmutableList.of(libc.toString()))
+                .setDepsArtifacts(ImmutableList.of(libcJdeps.toString()))
+                .build());
+    assertThat(result.transitiveClasspathFallback()).isTrue();
+    if (TestFds.isSupported()) {
+      // Only the fallback ClassPath's pooled FD for libc.jar should be open (the reduced
+      // ClassPath was closed before fallback ran).
+      assertThat(RecordFdsOnFallbackProcessor.openLibcFdsDuringFallback.get()).isEqualTo(1);
+    }
+    TestFds.assertOpenFdsUnder(temporaryFolder.getRoot().toPath(), 0);
   }
 
   @Test

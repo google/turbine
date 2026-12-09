@@ -87,47 +87,52 @@ public class CtSymClassBinderTest {
     String previous = System.getProperty("turbine.ctSymPath");
     System.setProperty("turbine.ctSymPath", ctSym.toString());
     try {
-      ClassPath cp8 = CtSymClassBinder.bind(8);
-      assertThat(cp8).isInstanceOf(LazyZipClassPath.class);
-      BytecodeBoundClass obj8 = cp8.env().get(new ClassSymbol("java/lang/Object"));
-      assertThat(obj8).isNotNull();
-      assertThat(obj8.jarFile()).isEqualTo(ctSym + "!789A/java.base/java/lang/Object.sig");
-      assertThat(cp8.env().get(new ClassSymbol("java/util/List"))).isNotNull();
-      assertThat(cp8.env().get(new ClassSymbol("javax/xml/Parser"))).isNull();
-      assertThat(cp8.env().get(new ClassSymbol("p8A/Hidden"))).isNull();
-      assertThat(cp8.index().lookupPackage("p8A")).isNull();
-      assertThat(cp8.moduleEnv().get(new ModuleSymbol("java.base"))).isNull();
-      assertThat(cp8.resource("9A/java.base/other.txt")).isNull();
+      try (ClassPath cp8 = CtSymClassBinder.bind(8);
+          ClassPath cp9 = CtSymClassBinder.bind(9);
+          ClassPath cp10 = CtSymClassBinder.bind(10)) {
+        assertThat(cp8).isInstanceOf(LazyZipClassPath.class);
+        BytecodeBoundClass obj8 = cp8.env().get(new ClassSymbol("java/lang/Object"));
+        assertThat(obj8).isNotNull();
+        assertThat(obj8.jarFile()).isEqualTo(ctSym + "!789A/java.base/java/lang/Object.sig");
+        assertThat(obj8.superclass()).isEqualTo(new ClassSymbol("java/lang/Object"));
+        assertThat(cp8.env().get(new ClassSymbol("java/util/List"))).isNotNull();
+        assertThat(cp8.env().get(new ClassSymbol("javax/xml/Parser"))).isNull();
+        assertThat(cp8.env().get(new ClassSymbol("p8A/Hidden"))).isNull();
+        assertThat(cp8.index().lookupPackage("p8A")).isNull();
+        assertThat(cp8.moduleEnv().get(new ModuleSymbol("java.base"))).isNull();
+        assertThat(cp8.resource("9A/java.base/other.txt")).isNull();
 
-      ClassPath cp9 = CtSymClassBinder.bind(9);
-      assertThat(cp9).isInstanceOf(LazyZipClassPath.class);
-      assertThat(cp9.env().get(new ClassSymbol("p8A/Hidden"))).isNotNull();
+        assertThat(cp9).isInstanceOf(LazyZipClassPath.class);
+        assertThat(cp9.env().get(new ClassSymbol("p8A/Hidden"))).isNotNull();
 
-      ClassPath cp10 = CtSymClassBinder.bind(10);
-      assertThat(cp10).isInstanceOf(LazyZipClassPath.class);
-      assertThat(cp10.env().get(new ClassSymbol("toplevel"))).isNull();
-      assertThat(cp10.env().get(new ClassSymbol("Foo"))).isNull();
-      assertThat(cp10.env().get(new ClassSymbol("9A/Foo"))).isNull();
-      assertThat(cp10.index().lookupPackage("9A")).isNull();
-      assertThat(cp10.env().get(new ClassSymbol("p8A/Hidden"))).isNull();
-      assertThat(cp10.index().lookupPackage("p8A")).isNull();
-      BytecodeBoundClass parser = cp10.env().get(new ClassSymbol("javax/xml/Parser"));
-      assertThat(parser).isNotNull();
-      assertThat(parser.jarFile()).isEqualTo(ctSym + "!9A/java.xml/javax/xml/Parser.sig");
-      ModuleInfo mod = cp10.moduleEnv().get(new ModuleSymbol("java.base"));
-      assertThat(mod).isNotNull();
-      assertThat(mod.name()).isEqualTo("java.base");
-      PackageScope javaLang = cp10.index().lookupPackage("java/lang");
-      assertThat(javaLang).isNotNull();
-      assertThat(javaLang.classes()).containsExactly(new ClassSymbol("java/lang/Object"));
-      assertThat(
-              cp10.index()
-                  .scope()
-                  .lookup(
-                      new LookupKey(
-                          ImmutableList.of(
-                              new Ident(0, "javax"), new Ident(0, "xml"), new Ident(0, "Parser")))))
-          .isNotNull();
+        assertThat(cp10).isInstanceOf(LazyZipClassPath.class);
+        assertThat(cp10.env().get(new ClassSymbol("toplevel"))).isNull();
+        assertThat(cp10.env().get(new ClassSymbol("Foo"))).isNull();
+        assertThat(cp10.env().get(new ClassSymbol("9A/Foo"))).isNull();
+        assertThat(cp10.index().lookupPackage("9A")).isNull();
+        assertThat(cp10.env().get(new ClassSymbol("p8A/Hidden"))).isNull();
+        assertThat(cp10.index().lookupPackage("p8A")).isNull();
+        BytecodeBoundClass parser = cp10.env().get(new ClassSymbol("javax/xml/Parser"));
+        assertThat(parser).isNotNull();
+        assertThat(parser.jarFile()).isEqualTo(ctSym + "!9A/java.xml/javax/xml/Parser.sig");
+        assertThat(parser.superclass()).isEqualTo(new ClassSymbol("java/lang/Object"));
+        ModuleInfo mod = cp10.moduleEnv().get(new ModuleSymbol("java.base"));
+        assertThat(mod).isNotNull();
+        assertThat(mod.name()).isEqualTo("java.base");
+        PackageScope javaLang = cp10.index().lookupPackage("java/lang");
+        assertThat(javaLang).isNotNull();
+        assertThat(javaLang.classes()).containsExactly(new ClassSymbol("java/lang/Object"));
+        assertThat(
+                cp10.index()
+                    .scope()
+                    .lookup(
+                        new LookupKey(
+                            ImmutableList.of(
+                                new Ident(0, "javax"),
+                                new Ident(0, "xml"),
+                                new Ident(0, "Parser")))))
+            .isNotNull();
+      }
 
       assertThat(CtSymClassBinder.bind(12)).isNull();
       assertThat(CtSymClassBinder.bind(21)).isNull();

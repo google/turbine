@@ -41,12 +41,16 @@ import com.google.turbine.binder.lookup.TopLevelIndex;
 import com.google.turbine.binder.sym.ClassSymbol;
 import com.google.turbine.binder.sym.ModuleSymbol;
 import com.google.turbine.parallel.TurbineExecutor;
+import com.google.turbine.testing.TestFds;
 import com.google.turbine.tree.Tree.Ident;
 import com.google.turbine.zip.Zip;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOError;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.channels.ClosedByInterruptException;
+import java.nio.channels.ClosedChannelException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -969,48 +973,159 @@ public final class LazyZipClassPathTest {
     ExecutorService pool = Executors.newFixedThreadPool(threads);
     try {
       for (int round = 0; round < 10; round++) {
-        ClassPath actual = actual(jars);
-        assertThat(actual).isInstanceOf(LazyZipClassPath.class);
-        CountDownLatch start = new CountDownLatch(1);
-        List<Future<Object[][]>> futures = new ArrayList<>();
-        for (int t = 0; t < threads; t++) {
-          // Some threads look up the names in the same order, others in different orders.
-          Random random = new Random(t % 4 == 0 ? 0 : 31L * round + t);
-          futures.add(
-              pool.submit(() -> {
-                List<Integer> order = new ArrayList<>();
-                for (int i = 0; i < probes.size(); i++) {
-                  order.add(i);
-                }
-                Collections.shuffle(order, random);
-                start.await();
-                Object[][] results = new Object[probes.size()][2];
-                for (int i : order) {
-                  String name = probes.get(i);
-                  results[i][0] = actual.env().get(new ClassSymbol(name));
-                  results[i][1] = isPackageName(name) ? actual.index().lookupPackage(name) : null;
-                }
-                assertThat(actual.resource("res/shared.txt").get())
-                    .isEqualTo(expected.resource("res/shared.txt").get());
-                return results;
-              }));
-        }
-        start.countDown();
-        List<Object[][]> results = new ArrayList<>();
-        for (Future<Object[][]> future : futures) {
-          results.add(future.get());
-        }
-        Object[][] first = results.getFirst();
-        for (int i = 0; i < probes.size(); i++) {
-          String probe = probes.get(i);
-          for (Object[][] result : results) {
-            assertWithMessage("env %s", probe).that(result[i][0]).isSameInstanceAs(first[i][0]);
-            assertWithMessage("package %s", probe).that(result[i][1]).isSameInstanceAs(first[i][1]);
+        try (ClassPath actual = actual(jars)) {
+          assertThat(actual).isInstanceOf(LazyZipClassPath.class);
+          CountDownLatch start = new CountDownLatch(1);
+          List<Future<Object[][]>> futures = new ArrayList<>();
+          for (int t = 0; t < threads; t++) {
+            // Some threads look up the names in the same order, others in different orders.
+            Random random = new Random(t % 4 == 0 ? 0 : 31L * round + t);
+            futures.add(
+                pool.submit(() -> {
+                  List<Integer> order = new ArrayList<>();
+                  for (int i = 0; i < probes.size(); i++) {
+                    order.add(i);
+                  }
+                  Collections.shuffle(order, random);
+                  start.await();
+                  Object[][] results = new Object[probes.size()][2];
+                  for (int i : order) {
+                    String name = probes.get(i);
+                    results[i][0] = actual.env().get(new ClassSymbol(name));
+                    results[i][1] = isPackageName(name) ? actual.index().lookupPackage(name) : null;
+                  }
+                  assertThat(actual.resource("res/shared.txt").get())
+                      .isEqualTo(expected.resource("res/shared.txt").get());
+                  return results;
+                }));
+          }
+          start.countDown();
+          List<Object[][]> results = new ArrayList<>();
+          for (Future<Object[][]> future : futures) {
+            results.add(future.get());
+          }
+          Object[][] first = results.getFirst();
+          for (int i = 0; i < probes.size(); i++) {
+            String probe = probes.get(i);
+            for (Object[][] result : results) {
+              assertWithMessage("env %s", probe).that(result[i][0]).isSameInstanceAs(first[i][0]);
+              assertWithMessage("package %s", probe)
+                  .that(result[i][1])
+                  .isSameInstanceAs(first[i][1]);
+            }
           }
         }
       }
     } finally {
       pool.shutdownNow();
     }
+  }
+
+  @Test
+  public void fileDescriptorsAreBoundedAndClosed() throws Exception {
+    int jarCount = 80;
+    List<Path> jars = new ArrayList<>();
+    for (int i = 0; i < jarCount; i++) {
+      jars.add(
+          jar(
+              "hdr-fd-" + i + ".jar",
+              "META-INF/MANIFEST.MF",
+              "p" + i + "/C" + i + ".class",
+              "res/r" + i + ".txt"));
+    }
+
+    int threads = 16;
+    ExecutorService pool = Executors.newFixedThreadPool(threads);
+    try (TurbineExecutor executor = TurbineExecutor.create(/* parallel= */ true, 0);
+        ClassPath cp = ClassPathBinder.bindClasspath(executor, jars)) {
+      assertThat(cp).isInstanceOf(LazyZipClassPath.class);
+      // Scan FDs are closed immediately after reading each jar's central directory.
+      TestFds.assertOpenFdsUnder(temp.getRoot().toPath(), 0);
+
+      // Concurrently read classes, manifests, and resources across more jars than the pool cap.
+      CountDownLatch start = new CountDownLatch(1);
+      List<Future<?>> futures = new ArrayList<>();
+      for (int t = 0; t < threads; t++) {
+        int seed = t;
+        futures.add(
+            pool.submit(() -> {
+              List<Integer> order = new ArrayList<>();
+              for (int i = 0; i < jarCount; i++) {
+                order.add(i);
+              }
+              Collections.shuffle(order, new Random(seed * 31L + 7));
+              start.await();
+              for (int i : order) {
+                BytecodeBoundClass c = cp.env().get(new ClassSymbol("p" + i + "/C" + i));
+                assertThat(c).isNotNull();
+                assertThat(c.superclass().binaryName()).contains("hdr-fd-" + i);
+                assertThat(c.jarFile()).contains("orig/hdr-fd-" + i);
+                assertThat(new String(cp.resource("res/r" + i + ".txt").get(), UTF_8))
+                    .contains("hdr-fd-" + i);
+              }
+              return null;
+            }));
+      }
+      start.countDown();
+      for (Future<?> f : futures) {
+        f.get();
+      }
+      TestFds.assertOpenFdsAtMost(temp.getRoot().toPath(), FileChannelPool.DEFAULT_MAX_OPEN);
+    } finally {
+      pool.shutdownNow();
+    }
+
+    TestFds.assertOpenFdsUnder(temp.getRoot().toPath(), 0);
+
+    // Closing the classpath releases pooled channels and rejects subsequent unread entry reads.
+    ClassPath closedCp = actual(ImmutableList.of(jars.getFirst()));
+    BytecodeBoundClass unread = closedCp.env().get(new ClassSymbol("p0/C0"));
+    assertThat(unread).isNotNull();
+    closedCp.close();
+    IOError error = assertThrows(IOError.class, unread::superclass);
+    assertThat(error).hasCauseThat().isInstanceOf(ClosedChannelException.class);
+  }
+
+  @Test
+  public void interruptedReaderDoesNotPoisonSharedClassPath() throws Exception {
+    Path j = jar("shared-interrupt.jar", "p/A.class", "p/B.class");
+    try (ClassPath cp = actual(ImmutableList.of(j))) {
+      // Prime the pool with an open channel for j.
+      assertThat(cp.env().get(new ClassSymbol("p/A")).superclass().binaryName())
+          .contains("shared-interrupt");
+
+      BytecodeBoundClass b = cp.env().get(new ClassSymbol("p/B"));
+      ExecutorService executor = Executors.newSingleThreadExecutor();
+      try {
+        Future<?> future =
+            executor.submit(() -> {
+              Thread.currentThread().interrupt();
+              IOError err = assertThrows(IOError.class, b::superclass);
+              assertThat(err).hasCauseThat().isInstanceOf(ClosedByInterruptException.class);
+              return null;
+            });
+        future.get();
+      } finally {
+        executor.shutdownNow();
+      }
+
+      // Another uninterrupted reader can still read p/B on a fresh channel.
+      assertThat(cp.env().get(new ClassSymbol("p/B")).superclass().binaryName())
+          .contains("shared-interrupt");
+    }
+    TestFds.assertOpenFdsUnder(temp.getRoot().toPath(), 0);
+  }
+
+  @Test
+  public void scanClosesChannelOnMalformedModuleInfo() throws IOException {
+    Path badJar = temp.getRoot().toPath().resolve("bad-module.jar");
+    try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(badJar))) {
+      out.putNextEntry(new ZipEntry("META-INF/MANIFEST.MF"));
+      out.write(manifest("orig/bad-module.jar"));
+      out.putNextEntry(new ZipEntry("module-info.class"));
+      out.write(new byte[] {1, 2, 3, 4});
+    }
+    var _ = assertThrows(AssertionError.class, () -> actual(ImmutableList.of(badJar)));
+    TestFds.assertOpenFdsUnder(temp.getRoot().toPath(), 0);
   }
 }

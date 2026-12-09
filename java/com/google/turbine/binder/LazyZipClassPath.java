@@ -43,9 +43,12 @@ import com.google.turbine.parallel.TurbineExecutor;
 import com.google.turbine.tree.Tree.Ident;
 import com.google.turbine.zip.Zip;
 import java.io.ByteArrayInputStream;
+import java.io.IOError;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.channels.FileChannel;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -84,7 +87,7 @@ final class LazyZipClassPath implements ClassPath {
 
   /// Returns a classpath of the given jars.
   static ClassPath bind(TurbineExecutor executor, Collection<Path> paths) {
-    return new LazyZipClassPath(
+    ImmutableList<JarScan> scans =
         executor.map(
             ImmutableList.copyOf(paths),
             path -> {
@@ -93,7 +96,8 @@ final class LazyZipClassPath implements ClassPath {
               } catch (IOException e) {
                 throw new UncheckedIOException("error reading " + path, e);
               }
-            }));
+            });
+    return new LazyZipClassPath(new FileChannelPool(), scans);
   }
 
   /// Returns a classpath of the classes for the given release in a JDK `ct.sym` archive, or `null`
@@ -101,10 +105,9 @@ final class LazyZipClassPath implements ClassPath {
   static @Nullable ClassPath bindCtSym(Path ctSym, char release) throws IOException {
     JarScan scan = JarScan.scanCtSym(ctSym, release);
     if (scan.classes.size == 0) {
-      scan.jar.zip().close();
       return null;
     }
-    return new LazyZipClassPath(ImmutableList.of(scan));
+    return new LazyZipClassPath(new FileChannelPool(), ImmutableList.of(scan));
   }
 
   private static final @Nullable String[] NO_PACKAGES = {};
@@ -139,11 +142,32 @@ final class LazyZipClassPath implements ClassPath {
 
   private static final Attributes.Name ORIGINAL_JAR_PATH = new Attributes.Name("Original-Jar-Path");
 
+  /// Reads a zip entry on demand through a [FileChannelPool].
+  private record PooledEntry(Zip.CentralDirectory cd, FileChannelPool pool, int cdindex)
+      implements Supplier<byte[]> {
+    @Override
+    public byte[] get() {
+      try {
+        return pool.read(cd.path(), cd.fileSize(), chan -> cd.readEntry(chan, cdindex));
+      } catch (IOException e) {
+        throw new IOError(e);
+      }
+    }
+  }
+
+  private static byte[] readEntry(Zip.CentralDirectory cd, FileChannel chan, int cdindex) {
+    try {
+      return cd.readEntry(chan, cdindex);
+    } catch (IOException e) {
+      throw new IOError(e);
+    }
+  }
+
   /// The path of a classpath jar: the `Original-Jar-Path` attribute of its last manifest, if any,
   /// or else the path of the jar itself.
   static final class LazyJarPath implements Supplier<String> {
     private final Path path;
-    Zip.@Nullable Entry manifest;
+    @Nullable Supplier<byte[]> manifest;
     @LazyInit private @Nullable String resolved;
 
     LazyJarPath(Path path) {
@@ -160,7 +184,10 @@ final class LazyZipClassPath implements ClassPath {
     }
 
     private String resolve() {
-      Zip.Entry entry = this.manifest;
+      return resolve(this.manifest);
+    }
+
+    String resolve(@Nullable Supplier<byte[]> entry) {
       if (entry != null) {
         String originalJarPath = readOriginalJarPath(entry);
         if (originalJarPath != null) {
@@ -170,9 +197,9 @@ final class LazyZipClassPath implements ClassPath {
       return path.toString();
     }
 
-    private @Nullable String readOriginalJarPath(Zip.Entry entry) {
+    private @Nullable String readOriginalJarPath(Supplier<byte[]> entry) {
       try {
-        Manifest m = new Manifest(new ByteArrayInputStream(entry.data()));
+        Manifest m = new Manifest(new ByteArrayInputStream(entry.get()));
         return (String) m.getMainAttributes().get(ORIGINAL_JAR_PATH);
       } catch (IOException e) {
         throw new UncheckedIOException("error reading manifest of " + path, e);
@@ -181,16 +208,16 @@ final class LazyZipClassPath implements ClassPath {
   }
 
   private sealed interface Jar {
-    Zip.ZipIterable zip();
+    Zip.CentralDirectory cd();
   }
 
   /// A classpath jar.
-  private record ClassPathJar(Zip.ZipIterable zip, LazyJarPath jarPath) implements Jar {}
+  private record ClassPathJar(Zip.CentralDirectory cd, LazyJarPath jarPath) implements Jar {}
 
   /// A `ct.sym` archive, which contains the classes of each release in entries named
   /// `<releases>/<module>/<binary name>.sig`, where `<releases>` is a list of releases formatted as
   /// single characters, see [CtSymClassBinder#formatReleaseVersion].
-  private record CtSymJar(Zip.ZipIterable zip, Path path) implements Jar {}
+  private record CtSymJar(Zip.CentralDirectory cd, Path path) implements Jar {}
 
   /// The entries of a jar that are needed to build the index.
   private static final class JarScan {
@@ -198,6 +225,7 @@ final class LazyZipClassPath implements ClassPath {
     final Classes classes = new Classes();
     final Classes transitive = new Classes();
     final List<ModuleInfo> modules = new ArrayList<>();
+    int manifestIndex = -1;
 
     /// The package name of the last class, which is reused for the following classes in the same
     /// package, since jar entries are usually grouped by package. It's the name of the bytes at
@@ -212,30 +240,39 @@ final class LazyZipClassPath implements ClassPath {
     }
 
     static JarScan scan(Path path) throws IOException {
-      // TODO(cushon): don't leak file descriptors
-      Zip.ZipIterable zip = new Zip.ZipIterable(path);
-      LazyJarPath jarPath = new LazyJarPath(path);
-      JarScan scan = new JarScan(new ClassPathJar(zip, jarPath));
-      zip.forEachEntry(
-          (cdindex, buf, offset, length) -> scan.visit(zip, jarPath, cdindex, buf, offset, length));
-      return scan;
+      try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+        Zip.CentralDirectory cd = Zip.CentralDirectory.read(path, chan);
+        LazyJarPath jarPath = new LazyJarPath(path);
+        JarScan scan = new JarScan(new ClassPathJar(cd, jarPath));
+        cd.forEachEntry((cdindex, buf, offset, length) ->
+            scan.visit(chan, cd, jarPath, cdindex, buf, offset, length));
+        return scan;
+      }
     }
 
     static JarScan scanCtSym(Path path, char release) throws IOException {
-      Zip.ZipIterable zip = new Zip.ZipIterable(path);
-      JarScan scan = new JarScan(new CtSymJar(zip, path));
-      zip.forEachEntry((cdindex, buf, offset, length) ->
-          scan.visitCtSym((byte) release, cdindex, buf, offset, length));
-      return scan;
+      try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+        Zip.CentralDirectory cd = Zip.CentralDirectory.read(path, chan);
+        JarScan scan = new JarScan(new CtSymJar(cd, path));
+        cd.forEachEntry((cdindex, buf, offset, length) ->
+            scan.visitCtSym(chan, cd, (byte) release, cdindex, buf, offset, length));
+        return scan;
+      }
     }
 
     private void visit(
-        Zip.ZipIterable zip, LazyJarPath jarPath, int cdindex, byte[] buf, int offset, int length) {
+        FileChannel chan,
+        Zip.CentralDirectory cd,
+        LazyJarPath jarPath,
+        int cdindex,
+        byte[] buf,
+        int offset,
+        int length) {
       int end = offset + length;
       if (regionEquals(buf, offset, end, manifestBytes)) {
         // If the classpath jar is a header jar, look up the name of the corresponding regular
         // jar, see LazyJarPath.
-        jarPath.manifest = zip.entry(cdindex);
+        manifestIndex = cdindex;
       } else if (startsWith(buf, offset, end, transitivePrefixBytes)) {
         if (endsWith(buf, offset, end, transitiveSuffixBytes)) {
           int start = offset + transitivePrefixBytes.length;
@@ -246,7 +283,12 @@ final class LazyZipClassPath implements ClassPath {
         int nameEnd = end - dotClassBytes.length;
         int lastSlash = lastSlash(buf, offset, nameEnd);
         if (regionEquals(buf, lastSlash + 1, nameEnd, moduleInfoBytes)) {
-          modules.add(BytecodeBinder.bindModuleInfo(jarPath, zip.entry(cdindex)));
+          Supplier<String> scanJarPath =
+              () ->
+                  jarPath.resolve(
+                      manifestIndex == -1 ? null : () -> readEntry(cd, chan, manifestIndex));
+          modules.add(
+              BytecodeBinder.bindModuleInfo(scanJarPath, () -> readEntry(cd, chan, cdindex)));
         } else {
           classes.add(packageNameAt(buf, offset, lastSlash), cdindex);
         }
@@ -254,7 +296,14 @@ final class LazyZipClassPath implements ClassPath {
       // Other entries are resources, see resources().
     }
 
-    private void visitCtSym(byte release, int cdindex, byte[] buf, int offset, int length) {
+    private void visitCtSym(
+        FileChannel chan,
+        Zip.CentralDirectory cd,
+        byte release,
+        int cdindex,
+        byte[] buf,
+        int offset,
+        int length) {
       int end = offset + length;
       if (!endsWith(buf, offset, end, dotSigBytes)) {
         return;
@@ -264,8 +313,9 @@ final class LazyZipClassPath implements ClassPath {
         return;
       }
       if (endsWith(buf, offset, end, slashModuleInfoSigBytes)) {
-        Zip.Entry entry = jar.zip().entry(cdindex);
-        modules.add(BytecodeBinder.bindModuleInfo(jarFile(jar, entry), entry));
+        modules.add(
+            BytecodeBinder.bindModuleInfo(
+                jarFile(jar, cd.entryName(cdindex)), () -> readEntry(cd, chan, cdindex)));
         return;
       }
       int moduleEnd = indexOf(buf, releasesEnd + 1, end, (byte) '/');
@@ -286,7 +336,7 @@ final class LazyZipClassPath implements ClassPath {
         return null;
       }
       int length = lastSlash - start;
-      // The buffer is the same for every entry, see Zip.ZipIterable.forEachEntry.
+      // The buffer is the same for every entry, see Zip.CentralDirectory.forEachEntry.
       if (lastPackage == null
           || length != lastPackageLength
           || !Arrays.equals(
@@ -301,6 +351,7 @@ final class LazyZipClassPath implements ClassPath {
     }
   }
 
+  private final FileChannelPool pool;
   private final ImmutableList<Jar> jars;
 
   /// The default package.
@@ -321,9 +372,13 @@ final class LazyZipClassPath implements ClassPath {
   private final Supplier<Map<String, Supplier<byte[]>>> resources =
       Suppliers.memoize(this::resources);
 
-  private LazyZipClassPath(ImmutableList<JarScan> scans) {
+  private LazyZipClassPath(FileChannelPool pool, ImmutableList<JarScan> scans) {
+    this.pool = pool;
     ImmutableList.Builder<Jar> jars = ImmutableList.builderWithExpectedSize(scans.size());
     for (JarScan scan : scans) {
+      if (scan.jar instanceof ClassPathJar cpJar && scan.manifestIndex != -1) {
+        cpJar.jarPath().manifest = new PooledEntry(cpJar.cd(), pool, scan.manifestIndex);
+      }
       jars.add(scan.jar);
     }
     this.jars = jars.build();
@@ -479,14 +534,19 @@ final class LazyZipClassPath implements ClassPath {
       ImmutableMap.Builder<String, ClassSymbol> index = ImmutableMap.builder();
       for (int i = 0; i < size; i += 3) {
         Jar jar = jars.get(classes[i]);
-        Zip.Entry entry = jar.zip().entry(classes[i + 1]);
-        ClassSymbol sym = new ClassSymbol(binaryName(jar, entry.name()));
+        int cdindex = classes[i + 1];
+        String entryName = jar.cd().entryName(cdindex);
+        ClassSymbol sym = new ClassSymbol(binaryName(jar, entryName));
         if (env.containsKey(sym)) {
           continue;
         }
         env.put(
             sym,
-            new BytecodeBoundClass(sym, entry, LazyZipClassPath.this.env, jarFile(jar, entry)));
+            new BytecodeBoundClass(
+                sym,
+                new PooledEntry(jar.cd(), pool, cdindex),
+                LazyZipClassPath.this.env,
+                jarFile(jar, entryName)));
         // SimpleTopLevelIndex skips a class if there is already a package with the same name, and
         // doesn't create packages with the same name as existing classes.
         String simpleName = sym.simpleName();
@@ -529,10 +589,10 @@ final class LazyZipClassPath implements ClassPath {
     };
   }
 
-  private static Supplier<String> jarFile(Jar jar, Zip.Entry entry) {
+  private static Supplier<String> jarFile(Jar jar, String entryName) {
     return switch (jar) {
       case ClassPathJar j -> j.jarPath();
-      case CtSymJar j -> () -> j.path() + "!" + entry.name();
+      case CtSymJar j -> () -> j.path() + "!" + entryName;
     };
   }
 
@@ -585,13 +645,14 @@ final class LazyZipClassPath implements ClassPath {
       if (!(jar instanceof ClassPathJar)) {
         continue;
       }
-      jar.zip()
+      jar.cd()
           .forEachEntry((cdindex, buf, offset, length) -> {
             int end = offset + length;
             if (!regionEquals(buf, offset, end, manifestBytes)
                 && !startsWith(buf, offset, end, transitivePrefixBytes)
                 && !endsWith(buf, offset, end, dotClassBytes)) {
-              resources.put(new String(buf, offset, length, UTF_8), jar.zip().entry(cdindex));
+              resources.put(
+                  new String(buf, offset, length, UTF_8), new PooledEntry(jar.cd(), pool, cdindex));
             }
           });
     }
@@ -616,6 +677,11 @@ final class LazyZipClassPath implements ClassPath {
   @Override
   public @Nullable Supplier<byte[]> resource(String path) {
     return resources.get().get(path);
+  }
+
+  @Override
+  public void close() throws IOException {
+    pool.close();
   }
 
   /// Returns the index of the last `'/'` in `buf[start, end)`, or `start - 1`.

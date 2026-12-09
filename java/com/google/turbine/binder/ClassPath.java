@@ -23,11 +23,13 @@ import com.google.turbine.binder.env.Env;
 import com.google.turbine.binder.lookup.TopLevelIndex;
 import com.google.turbine.binder.sym.ClassSymbol;
 import com.google.turbine.binder.sym.ModuleSymbol;
+import java.io.Closeable;
+import java.io.IOException;
 import org.jspecify.annotations.Nullable;
 
 /// A compilation classpath, e.g. the user or platform class path. May be backed by a search path of
 /// jar files, or a jrtfs filesystem.
-public interface ClassPath {
+public interface ClassPath extends Closeable {
   /// The classpath's environment.
   Env<ClassSymbol, BytecodeBoundClass> env();
 
@@ -38,4 +40,12 @@ public interface ClassPath {
   TopLevelIndex index();
 
   @Nullable Supplier<byte[]> resource(String path);
+
+  /// Releases any underlying resources (such as pooled file channels) held by this classpath.
+  ///
+  /// Files backing a `ClassPath` must remain unmodified at their paths for the lifetime of the
+  /// `ClassPath`. After closing, lazily reading unread classes, manifests, or resources from this
+  /// classpath may fail with [java.io.IOError] wrapping [java.nio.channels.ClosedChannelException].
+  @Override
+  default void close() throws IOException {}
 }

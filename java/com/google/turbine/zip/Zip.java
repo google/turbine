@@ -134,59 +134,127 @@ public final class Zip {
   /// Iterates over a zip archive.
   static class ZipIterator implements Iterator<Entry> {
 
-    /// A reader for the backing storage.
+    private final CentralDirectory centralDirectory;
     private final FileChannel chan;
-
-    private final Path path;
     private int cdindex = 0;
-    private final ByteBuffer cd;
 
-    ZipIterator(Path path, FileChannel chan, ByteBuffer cd) {
-      this.path = path;
+    ZipIterator(CentralDirectory centralDirectory, FileChannel chan) {
+      this.centralDirectory = centralDirectory;
       this.chan = chan;
-      this.cd = cd;
     }
 
     @Override
     public boolean hasNext() {
-      return cdindex < cd.limit();
+      return cdindex < centralDirectory.cd.limit();
     }
 
-    /// Returns an [Entry] for the current CEN entry.
+    /// Returns a [Entry] for the current CEN entry.
     @Override
     public Entry next() {
       // TODO(cushon): technically we're supposed to throw NSEE
-      checkSignature(path, cd, cdindex, 1, 2, "CENSIG");
+      ByteBuffer cd = centralDirectory.cd;
+      checkSignature(centralDirectory.path, cd, cdindex, 1, 2, "CENSIG");
       int nameLength = cd.getChar(cdindex + CENNAM);
       int extLength = cd.getChar(cdindex + CENEXT);
       int commentLength = cd.getChar(cdindex + CENCOM);
-      Entry entry = new Entry(path, chan, cd, cdindex);
+      Entry entry = new Entry(centralDirectory, chan, cdindex);
       cdindex += CENHDR + nameLength + extLength + commentLength;
       return entry;
-    }
-
-    public static String string(ByteBuffer buf, int offset, int length) {
-      // TODO: cushon - switch to MemorySegment#getString on JDK 27(?)+
-      // MemorySegment.ofBuffer(buf).getString(offset, UTF_8, length);
-      if (buf.hasArray()) {
-        return new String(buf.array(), buf.arrayOffset() + offset, length, UTF_8);
-      }
-      byte[] bytes = new byte[length];
-      buf.get(offset, bytes, 0, length);
-      return new String(bytes, UTF_8);
     }
   }
 
   /// Provides an [Iterable] of [Entry] over a zip archive.
   public static class ZipIterable implements Iterable<Entry>, Closeable {
 
-    private final Path path;
     private final FileChannel chan;
-    private final ByteBuffer cd;
+    private final CentralDirectory centralDirectory;
 
     public ZipIterable(Path path) throws IOException {
-      this.path = path;
-      this.chan = FileChannel.open(path, StandardOpenOption.READ);
+      FileChannel chan = FileChannel.open(path, StandardOpenOption.READ);
+      try {
+        this.centralDirectory = CentralDirectory.read(path, chan);
+      } catch (Throwable t) {
+        try {
+          chan.close();
+        } catch (IOException suppressed) {
+          t.addSuppressed(suppressed);
+        }
+        throw t;
+      }
+      this.chan = chan;
+    }
+
+    @Override
+    public Iterator<Entry> iterator() {
+      return new ZipIterator(centralDirectory, chan);
+    }
+
+    @Override
+    public void close() throws IOException {
+      chan.close();
+    }
+  }
+
+  /// Visits the raw entry names of a zip archive, see [CentralDirectory#forEachEntry].
+  @FunctionalInterface
+  public interface EntryNameConsumer {
+    /// Visits the entry whose central directory header is at offset `cdindex`, and whose UTF-8
+    /// encoded name is `buf[offset, offset + length)`.
+    void accept(int cdindex, byte[] buf, int offset, int length);
+  }
+
+  /// An entry in a zip archive.
+  public static class Entry implements Supplier<byte[]> {
+
+    private final CentralDirectory centralDirectory;
+    private final FileChannel chan;
+    private final int cdindex;
+
+    Entry(CentralDirectory centralDirectory, FileChannel chan, int cdindex) {
+      this.centralDirectory = centralDirectory;
+      this.chan = chan;
+      this.cdindex = cdindex;
+    }
+
+    /// The entry name. This is decoded on each call rather than stored, since most entries' names
+    /// are only read once.
+    public String name() {
+      return centralDirectory.entryName(cdindex);
+    }
+
+    /// The entry data.
+    public byte[] data() {
+      try {
+        return centralDirectory.readEntry(chan, cdindex);
+      } catch (IOException e) {
+        throw new IOError(e);
+      }
+    }
+
+    @Override
+    public byte[] get() {
+      return data();
+    }
+
+    @Override
+    public boolean equals(@Nullable Object obj) {
+      return obj instanceof Entry that
+          && cdindex == that.cdindex
+          && centralDirectory.path.equals(that.centralDirectory.path);
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash(centralDirectory.path, cdindex);
+    }
+  }
+
+  /// The central directory of a zip archive, read into memory without keeping the archive's
+  /// [FileChannel] open.
+  public static final class CentralDirectory {
+
+    /// Reads the central directory of the zip archive at `path` from `chan`.
+    public static CentralDirectory read(Path path, FileChannel chan) throws IOException {
       // Locate the EOCD
       long size = chan.size();
       if (size < ENDHDR) {
@@ -230,7 +298,7 @@ public final class Zip {
         // Note that zip reading is necessarily best-effort, since an archive could contain 0xFFFF
         // entries and the last entry's data could contain a ZIP64_ENDSIG. Some implementations
         // read the full EOCD records and compare them.
-        long zip64cdsize = zip64cdsize(chan, zip64eocdOffset);
+        long zip64cdsize = zip64cdsize(chan, size, zip64eocdOffset);
         if (zip64cdsize != -1) {
           eocdOffset = zip64eocdOffset;
           cdsize = zip64cdsize;
@@ -242,7 +310,7 @@ public final class Zip {
           ByteBuffer zip64loc = readFully(chan, size - ENDHDR - ZIP64_LOCHDR, ZIP64_LOCHDR);
           if (zip64loc.getInt(0) == ZIP64_LOCSIG) {
             zip64eocdOffset = zip64loc.getLong(8);
-            zip64cdsize = zip64cdsize(chan, zip64eocdOffset);
+            zip64cdsize = zip64cdsize(chan, size, zip64eocdOffset);
             if (zip64cdsize != -1) {
               eocdOffset = zip64eocdOffset;
               cdsize = zip64cdsize;
@@ -250,11 +318,13 @@ public final class Zip {
           }
         }
       }
-      this.cd = mapOrRead(chan, eocdOffset - cdsize, cdsize);
+      ByteBuffer cd = mapOrRead(chan, eocdOffset - cdsize, cdsize);
+      return new CentralDirectory(path, cd, size);
     }
 
-    static long zip64cdsize(FileChannel chan, long eocdOffset) throws IOException {
-      if (eocdOffset < 0 || eocdOffset + ZIP64_ENDHDR > chan.size()) {
+    private static long zip64cdsize(FileChannel chan, long size, long eocdOffset)
+        throws IOException {
+      if (eocdOffset < 0 || eocdOffset + ZIP64_ENDHDR > size) {
         return -1;
       }
       ByteBuffer zip64eocd = readFully(chan, eocdOffset, ZIP64_ENDHDR);
@@ -264,21 +334,30 @@ public final class Zip {
       return -1;
     }
 
-    /** Visits the raw entry names of a zip archive, see {@link #forEachEntry}. */
-    @FunctionalInterface
-    public interface EntryNameConsumer {
-      /**
-       * Visits the entry whose central directory header is at offset {@code cdindex}, and whose
-       * UTF-8 encoded name is {@code buf[offset, offset + length)}.
-       */
-      void accept(int cdindex, byte[] buf, int offset, int length);
+    private final Path path;
+    private final ByteBuffer cd;
+    private final long fileSize;
+
+    private CentralDirectory(Path path, ByteBuffer cd, long fileSize) {
+      this.path = path;
+      this.cd = cd;
+      this.fileSize = fileSize;
+    }
+
+    public Path path() {
+      return path;
+    }
+
+    /** Returns the size of the archive in bytes when the central directory was read. */
+    public long fileSize() {
+      return fileSize;
     }
 
     /**
      * Visits the raw names of every entry in the archive, in order, without decoding them. The
      * buffer passed to the consumer is the same for every entry, and may be the archive's backing
      * array, so it must not be modified or retained after {@code accept} returns. Use {@link
-     * #entry} to get the {@link Entry} for an offset.
+     * #entryName} and {@link #readEntry} to read the entry for an offset.
      */
     public void forEachEntry(EntryNameConsumer consumer) {
       int limit = cd.limit();
@@ -304,45 +383,29 @@ public final class Zip {
       }
     }
 
-    /** Returns the entry whose central directory header is at offset {@code cdindex}. */
-    public Entry entry(int cdindex) {
-      return new Entry(path, chan, cd, cdindex);
+    /// Returns the decoded name of the entry whose central directory header is at offset `cdindex`.
+    public String entryName(int cdindex) {
+      return string(cd, cdindex + CENHDR, cd.getChar(cdindex + CENNAM));
     }
 
-    @Override
-    public Iterator<Entry> iterator() {
-      return new ZipIterator(path, chan, cd);
+    private static String string(ByteBuffer buf, int offset, int length) {
+      // TODO: cushon - switch to MemorySegment#getString on JDK 27(?)+
+      // MemorySegment.ofBuffer(buf).getString(offset, UTF_8, length);
+      if (buf.hasArray()) {
+        return new String(buf.array(), buf.arrayOffset() + offset, length, UTF_8);
+      }
+      byte[] bytes = new byte[length];
+      buf.get(offset, bytes, 0, length);
+      return new String(bytes, UTF_8);
     }
 
-    @Override
-    public void close() throws IOException {
-      chan.close();
-    }
-  }
+    /// Number of extra bytes to read for each file, to avoid re-mapping the data if the local
+    /// header reports more extra field data than the central directory.
+    private static final int EXTRA_FIELD_SLACK = 128;
 
-  /// An entry in a zip archive.
-  public static class Entry implements Supplier<byte[]> {
-
-    private final Path path;
-    private final FileChannel chan;
-    private final ByteBuffer cd;
-    private final int cdindex;
-
-    public Entry(Path path, FileChannel chan, ByteBuffer cd, int cdindex) {
-      this.path = path;
-      this.chan = chan;
-      this.cd = cd;
-      this.cdindex = cdindex;
-    }
-
-    /// The entry name. This is decoded on each call rather than stored, since most entries' names
-    /// are only read once.
-    public String name() {
-      return ZipIterator.string(cd, cdindex + CENHDR, cd.getChar(cdindex + CENNAM));
-    }
-
-    /// The entry data.
-    public byte[] data() {
+    /// Reads and decompresses the data of the entry whose central directory header is at offset
+    /// `cdindex` from `chan`, which must be open on [#path()].
+    public byte[] readEntry(FileChannel chan, int cdindex) throws IOException {
       // Read the offset and variable lengths from the central directory and then try to map in the
       // data section in one shot.
       long offset = UnsignedInts.toLong(cd.getInt(cdindex + CENOFF));
@@ -350,21 +413,24 @@ public final class Zip {
         // TODO(cushon): read the offset from the 'Zip64 Extended Information Extra Field'
         throw new AssertionError(
             String.format(
-                "%s: %s requires missing zip64 support, please file a bug", path, name()));
+                "%s: %s requires missing zip64 support, please file a bug",
+                path, entryName(cdindex)));
       }
       int nameLength = cd.getChar(cdindex + CENNAM);
       int extLength = cd.getChar(cdindex + CENEXT);
       int compression = cd.getChar(cdindex + CENHOW);
       return switch (compression) {
         case 0x8 ->
-            getBytes(
+            readEntry(
+                chan,
                 offset,
                 nameLength,
                 extLength,
                 UnsignedInts.toLong(cd.getInt(cdindex + CENSIZ)),
                 /* deflate= */ true);
         case 0x0 ->
-            getBytes(
+            readEntry(
+                chan,
                 offset,
                 nameLength,
                 extLength,
@@ -376,58 +442,38 @@ public final class Zip {
       };
     }
 
-    /// Number of extra bytes to read for each file, to avoid re-mapping the data if the local
-    /// header reports more extra field data than the central directory.
-    static final int EXTRA_FIELD_SLACK = 128;
-
-    private byte[] getBytes(
-        long offset, int nameLength, int cenExtLength, long size, boolean deflate) {
+    private byte[] readEntry(
+        FileChannel chan, long offset, int nameLength, int cenExtLength, long size, boolean deflate)
+        throws IOException {
       if (size > Integer.MAX_VALUE) {
         throw new IllegalArgumentException("unsupported zip entry size: " + size);
       }
-      try {
-        long mapLen =
-            Math.min(
-                LOCHDR + nameLength + cenExtLength + size + EXTRA_FIELD_SLACK,
-                chan.size() - offset);
-        ByteBuffer fc = mapOrRead(chan, offset, mapLen);
-        checkSignature(path, fc, /* index= */ 0, 3, 4, "LOCSIG");
-        int locExtLength = fc.getChar(LOCEXT);
-        if (locExtLength > cenExtLength + EXTRA_FIELD_SLACK) {
-          // If the local header's extra fields don't match the central directory and we didn't
-          // leave enough slack, re-map the data section with the correct extra field length.
-          fc = mapOrRead(chan, offset + LOCHDR + nameLength + locExtLength, size);
-        } else {
-          // Otherwise seek past the local header, name, and extra fields to the data.
-          fc.position(LOCHDR + nameLength + locExtLength);
-          fc.limit((int) (LOCHDR + nameLength + locExtLength + size));
-        }
-        byte[] bytes = new byte[(int) size];
-        fc.get(bytes);
-        if (deflate) {
-          Inflater inf = new Inflater(/* nowrap= */ true);
+      long mapLen =
+          Math.min(
+              LOCHDR + nameLength + cenExtLength + size + EXTRA_FIELD_SLACK, fileSize - offset);
+      ByteBuffer fc = mapOrRead(chan, offset, mapLen);
+      checkSignature(path, fc, /* index= */ 0, 3, 4, "LOCSIG");
+      int locExtLength = fc.getChar(LOCEXT);
+      if (locExtLength > cenExtLength + EXTRA_FIELD_SLACK) {
+        // If the local header's extra fields don't match the central directory and we didn't
+        // leave enough slack, re-map the data section with the correct extra field length.
+        fc = mapOrRead(chan, offset + LOCHDR + nameLength + locExtLength, size);
+      } else {
+        // Otherwise seek past the local header, name, and extra fields to the data.
+        fc.position(LOCHDR + nameLength + locExtLength);
+        fc.limit((int) (LOCHDR + nameLength + locExtLength + size));
+      }
+      byte[] bytes = new byte[(int) size];
+      fc.get(bytes);
+      if (deflate) {
+        Inflater inf = new Inflater(/* nowrap= */ true);
+        try {
           bytes = new InflaterInputStream(new ByteArrayInputStream(bytes), inf).readAllBytes();
+        } finally {
           inf.end();
         }
-        return bytes;
-      } catch (IOException e) {
-        throw new IOError(e);
       }
-    }
-
-    @Override
-    public byte[] get() {
-      return data();
-    }
-
-    @Override
-    public boolean equals(@Nullable Object obj) {
-      return obj instanceof Entry that && cdindex == that.cdindex && path.equals(that.path);
-    }
-
-    @Override
-    public int hashCode() {
-      return Objects.hash(path, cdindex);
+      return bytes;
     }
   }
 
