@@ -221,7 +221,7 @@ public final class Zip {
             String.format(
                 "zip file comment length was %d, expected %d", commentSize, actualCommentSize));
       }
-      // If zip64 sentinal values are present, check if the archive has a zip64 EOCD locator.
+      // If zip64 sentinel values are present, check if the archive has a zip64 EOCD locator.
       if (totalEntries == ZIP64_MAGICCOUNT
           || cdsize == ZIP64_MAGICVAL
           || cdoffset == ZIP64_MAGICVAL) {
@@ -262,6 +262,51 @@ public final class Zip {
         return zip64eocd.getLong(ZIP64_ENDSIZ);
       }
       return -1;
+    }
+
+    /** Visits the raw entry names of a zip archive, see {@link #forEachEntry}. */
+    @FunctionalInterface
+    public interface EntryNameConsumer {
+      /**
+       * Visits the entry whose central directory header is at offset {@code cdindex}, and whose
+       * UTF-8 encoded name is {@code buf[offset, offset + length)}.
+       */
+      void accept(int cdindex, byte[] buf, int offset, int length);
+    }
+
+    /**
+     * Visits the raw names of every entry in the archive, in order, without decoding them. The
+     * buffer passed to the consumer is the same for every entry, and may be the archive's backing
+     * array, so it must not be modified or retained after {@code accept} returns. Use {@link
+     * #entry} to get the {@link Entry} for an offset.
+     */
+    public void forEachEntry(EntryNameConsumer consumer) {
+      int limit = cd.limit();
+      byte[] buf;
+      int base;
+      if (cd.hasArray()) {
+        buf = cd.array();
+        base = cd.arrayOffset();
+      } else {
+        buf = new byte[limit];
+        cd.get(0, buf);
+        base = 0;
+      }
+      for (int cdindex = 0; cdindex < limit; ) {
+        checkSignature(path, cd, cdindex, 1, 2, "CENSIG");
+        int nameLength = cd.getChar(cdindex + CENNAM);
+        int extLength = cd.getChar(cdindex + CENEXT);
+        int commentLength = cd.getChar(cdindex + CENCOM);
+        int nameOffset = cdindex + CENHDR;
+        Objects.checkFromIndexSize(nameOffset, nameLength, limit);
+        consumer.accept(cdindex, buf, base + nameOffset, nameLength);
+        cdindex = nameOffset + nameLength + extLength + commentLength;
+      }
+    }
+
+    /** Returns the entry whose central directory header is at offset {@code cdindex}. */
+    public Entry entry(int cdindex) {
+      return new Entry(path, chan, cd, cdindex);
     }
 
     @Override

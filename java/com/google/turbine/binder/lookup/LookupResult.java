@@ -48,7 +48,7 @@ public class LookupResult {
     this(sym, remaining.restSimpleNames());
   }
 
-  LookupResult(Symbol sym, ImmutableList<Tree.Ident> remaining) {
+  public LookupResult(Symbol sym, ImmutableList<Tree.Ident> remaining) {
     this.sym = requireNonNull(sym);
     this.remaining = requireNonNull(remaining);
   }

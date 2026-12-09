@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
+import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -326,6 +327,114 @@ public class ZipTest {
     Path path = temporaryFolder.newFile("test.jar").toPath();
     Files.write(path, bytes);
     assertThat(actual(path)).isEqualTo(expected(path));
+    assertForEachEntryMatchesIterator(path);
+  }
+
+  private static void assertForEachEntryMatchesIterator(Path path) throws IOException {
+    List<String> expectedNames = new ArrayList<>();
+    Map<String, byte[]> expectedData = new LinkedHashMap<>();
+    try (Zip.ZipIterable zip = new Zip.ZipIterable(path)) {
+      for (Zip.Entry e : zip) {
+        expectedNames.add(e.name());
+        expectedData.put(e.name(), e.data());
+      }
+      List<String> rawNames = new ArrayList<>();
+      List<String> entryNames = new ArrayList<>();
+      Map<String, byte[]> actualData = new LinkedHashMap<>();
+      zip.forEachEntry((cdindex, buf, offset, length) -> {
+        String rawName = new String(buf, offset, length, UTF_8);
+        Zip.Entry entry = zip.entry(cdindex);
+        rawNames.add(rawName);
+        entryNames.add(entry.name());
+        actualData.put(rawName, entry.data());
+      });
+      assertThat(rawNames).containsExactlyElementsIn(expectedNames).inOrder();
+      assertThat(entryNames).containsExactlyElementsIn(expectedNames).inOrder();
+      for (Map.Entry<String, byte[]> e : expectedData.entrySet()) {
+        assertThat(actualData.get(e.getKey())).isEqualTo(e.getValue());
+      }
+    }
+  }
+
+  private static void writeEntryWithMetadata(
+      ZipOutputStream zos, String name, byte[] data, byte[] extra, String comment)
+      throws IOException {
+    ZipEntry entry = new ZipEntry(name);
+    if (extra.length > 0) {
+      entry.setExtra(extra);
+    }
+    if (!comment.isEmpty()) {
+      entry.setComment(comment);
+    }
+    zos.putNextEntry(entry);
+    zos.write(data);
+    zos.closeEntry();
+  }
+
+  @Test
+  public void forEachEntry_commentsExtraFieldsAndZipComment() throws IOException {
+    Path path = temporaryFolder.newFile("metadata-heap.jar").toPath();
+    // Custom extra field block: 2-byte header ID (0x5555), 2-byte data size (3), 3-byte payload.
+    byte[] extra7 = new byte[] {0x55, 0x55, 3, 0, 1, 2, 3};
+    byte[] extra10 = new byte[] {0x66, 0x66, 6, 0, 9, 8, 7, 6, 5, 4};
+    try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(path))) {
+      writeEntryWithMetadata(
+          zos, "a/CommentOnly.class", "c1".getBytes(UTF_8), new byte[0], "entry comment one");
+      writeEntryWithMetadata(zos, "a/ExtraOnly.class", "c2".getBytes(UTF_8), extra7, "");
+      writeEntryWithMetadata(
+          zos, "b/Both.class", "c3".getBytes(UTF_8), extra10, "both extra and comment");
+      writeEntryWithMetadata(zos, "b/Plain.class", "c4".getBytes(UTF_8), new byte[0], "");
+      writeEntryWithMetadata(
+          zos, "p/\u00e9/NonAscii.class", "c5".getBytes(UTF_8), extra7, "non-ascii \u00fc");
+      zos.setComment("zip-level comment");
+    }
+    // Keep the central directory well below MMAP_THRESHOLD (64 KiB) to exercise the heap branch.
+    assertThat(Files.size(path)).isLessThan(64 * 1024L);
+    assertForEachEntryMatchesIterator(path);
+  }
+
+  @Test
+  public void forEachEntry_mappedCentralDirectory() throws IOException {
+    Path path = temporaryFolder.newFile("metadata-mapped.jar").toPath();
+    byte[] extra = new byte[] {0x55, 0x55, 4, 0, 1, 2, 3, 4};
+    int entryCount = 1200;
+    try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(path))) {
+      for (int i = 0; i < entryCount; i++) {
+        String name = String.format("pkg%02d/Class%04d.class", i % 20, i);
+        byte[] data = ("payload-" + i).getBytes(UTF_8);
+        String comment = i % 2 == 0 ? "comment-" + i : "";
+        writeEntryWithMetadata(zos, name, data, i % 3 == 0 ? extra : new byte[0], comment);
+      }
+      zos.setComment("mapped archive comment");
+    }
+    // Each CEN header is >= 46 + 21 = 67 bytes, so 1200 entries exceed MMAP_THRESHOLD (64 KiB).
+    assertThat(Files.size(path)).isGreaterThan(64 * 1024L);
+    assertForEachEntryMatchesIterator(path);
+  }
+
+  @Test
+  public void forEachEntry_truncatedNameThrows() throws IOException {
+    Path path = temporaryFolder.newFile("truncated-name.jar").toPath();
+    try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(path))) {
+      createEntry(zos, "hello", "world".getBytes(UTF_8));
+    }
+    byte[] bytes = Files.readAllBytes(path);
+    int cen = -1;
+    for (int i = bytes.length - 4; i >= 0; i--) {
+      if (bytes[i] == 'P' && bytes[i + 1] == 'K' && bytes[i + 2] == 1 && bytes[i + 3] == 2) {
+        cen = i;
+        break;
+      }
+    }
+    assertThat(cen).isAtLeast(0);
+    // Inflate CENNAM past the end of the central directory.
+    ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putChar(cen + Zip.CENNAM, (char) 0x0400);
+    Files.write(path, bytes);
+    try (Zip.ZipIterable zip = new Zip.ZipIterable(path)) {
+      assertThrows(
+          IndexOutOfBoundsException.class,
+          () -> zip.forEachEntry((cdindex, buf, offset, length) -> {}));
+    }
   }
 
   @Test
