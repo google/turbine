@@ -66,6 +66,7 @@ import org.jspecify.annotations.Nullable;
 ///   header is present only if ENDTOT in EOCD header is 0xFFFF.
 public final class Zip {
 
+  static final int LOCSIG = 0x04034b50;
   static final int ZIP64_ENDSIG = 0x06064b50;
   static final int ZIP64_LOCSIG = 0x07064b50;
 
@@ -448,20 +449,36 @@ public final class Zip {
       if (size > Integer.MAX_VALUE) {
         throw new IllegalArgumentException("unsupported zip entry size: " + size);
       }
+      if (offset + LOCHDR > fileSize) {
+        throw new ZipException("unexpected EOF");
+      }
       long mapLen =
           Math.min(
               LOCHDR + nameLength + cenExtLength + size + EXTRA_FIELD_SLACK, fileSize - offset);
       ByteBuffer fc = mapOrRead(chan, offset, mapLen);
-      checkSignature(path, fc, /* index= */ 0, 3, 4, "LOCSIG");
+      if (!isSignature(fc, /* index= */ 0, 3, 4)) {
+        throw new ZipException(
+            String.format(
+                "%s: bad LOCSIG (expected: 0x%08x, actual: 0x%08x)", path, LOCSIG, fc.getInt(0)));
+      }
       int locExtLength = fc.getChar(LOCEXT);
+      long dataStart = (long) LOCHDR + nameLength + locExtLength;
       if (locExtLength > cenExtLength + EXTRA_FIELD_SLACK) {
         // If the local header's extra fields don't match the central directory and we didn't
         // leave enough slack, re-map the data section with the correct extra field length.
-        fc = mapOrRead(chan, offset + LOCHDR + nameLength + locExtLength, size);
+        long dataOffset = offset + dataStart;
+        if (dataOffset + size > fileSize) {
+          throw new ZipException("unexpected EOF");
+        }
+        fc = mapOrRead(chan, dataOffset, size);
       } else {
         // Otherwise seek past the local header, name, and extra fields to the data.
-        fc.position(LOCHDR + nameLength + locExtLength);
-        fc.limit((int) (LOCHDR + nameLength + locExtLength + size));
+        long dataEnd = dataStart + size;
+        if (dataEnd > fc.limit()) {
+          throw new ZipException("unexpected EOF");
+        }
+        fc.position((int) dataStart);
+        fc.limit((int) dataEnd);
       }
       byte[] bytes = new byte[(int) size];
       fc.get(bytes);

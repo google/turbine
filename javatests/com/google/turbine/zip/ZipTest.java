@@ -486,4 +486,156 @@ public class ZipTest {
     assertThrows(ZipException.class, () -> new Zip.ZipIterable(bad));
     TestFds.assertOpenFdsUnder(temporaryFolder.getRoot().toPath(), 0);
   }
+
+  private static int findCenOffset(byte[] bytes) {
+    for (int i = bytes.length - 4; i >= 0; i--) {
+      if (bytes[i] == 'P' && bytes[i + 1] == 'K' && bytes[i + 2] == 1 && bytes[i + 3] == 2) {
+        return i;
+      }
+    }
+    throw new AssertionError("CENSIG not found");
+  }
+
+  @Test
+  public void readEntry_badLocSigThrowsZipException() throws IOException {
+    Path path = temporaryFolder.newFile("bad-locsig.jar").toPath();
+    try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(path))) {
+      createEntry(zos, "hello", "world".getBytes(UTF_8));
+    }
+    byte[] bytes = Files.readAllBytes(path);
+    bytes[0] = 0;
+    Files.write(path, bytes);
+
+    try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+      Zip.CentralDirectory cd = Zip.CentralDirectory.read(path, chan);
+      ZipException e = assertThrows(ZipException.class, () -> cd.readEntry(chan, 0));
+      assertThat(e).hasMessageThat().contains("bad LOCSIG");
+    }
+  }
+
+  @Test
+  public void readEntry_locExtLengthExceedsFileSizeWithinSlackThrowsZipException()
+      throws IOException {
+    Path path = temporaryFolder.newFile("bad-locext-slack.jar").toPath();
+    try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(path))) {
+      createEntry(zos, "hello", "world".getBytes(UTF_8));
+    }
+    byte[] bytes = Files.readAllBytes(path);
+    // Larger than remaining file bytes, but <= cenExtLength (0) + EXTRA_FIELD_SLACK (128).
+    ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putChar(Zip.LOCEXT, (char) 100);
+    Files.write(path, bytes);
+
+    try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+      Zip.CentralDirectory cd = Zip.CentralDirectory.read(path, chan);
+      ZipException e = assertThrows(ZipException.class, () -> cd.readEntry(chan, 0));
+      assertThat(e).hasMessageThat().isEqualTo("unexpected EOF");
+    }
+  }
+
+  @Test
+  public void readEntry_locExtLengthExceedsFileSizeBeyondSlackThrowsZipException()
+      throws IOException {
+    for (int payloadSize : new int[] {5, 70_000}) {
+      Path path = temporaryFolder.newFile("bad-locext-remap-" + payloadSize + ".jar").toPath();
+      try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(path))) {
+        createEntry(zos, "hello", new byte[payloadSize]);
+      }
+      byte[] bytes = Files.readAllBytes(path);
+      // Larger than cenExtLength (0) + EXTRA_FIELD_SLACK (128), forcing the re-map branch past EOF.
+      ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putChar(Zip.LOCEXT, (char) 500);
+      Files.write(path, bytes);
+
+      try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+        Zip.CentralDirectory cd = Zip.CentralDirectory.read(path, chan);
+        ZipException e = assertThrows(ZipException.class, () -> cd.readEntry(chan, 0));
+        assertThat(e).hasMessageThat().isEqualTo("unexpected EOF");
+      }
+    }
+  }
+
+  @Test
+  public void readEntry_truncatedLocalHeaderOffsetThrowsZipException() throws IOException {
+    for (int delta : new int[] {-10, 10}) {
+      Path path = temporaryFolder.newFile("bad-cenoff-" + delta + ".jar").toPath();
+      try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(path))) {
+        createEntry(zos, "hello", "world".getBytes(UTF_8));
+      }
+      byte[] bytes = Files.readAllBytes(path);
+      int cen = findCenOffset(bytes);
+      ByteBuffer.wrap(bytes)
+          .order(ByteOrder.LITTLE_ENDIAN)
+          .putInt(cen + Zip.CENOFF, bytes.length + delta);
+      Files.write(path, bytes);
+
+      try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+        Zip.CentralDirectory cd = Zip.CentralDirectory.read(path, chan);
+        ZipException e = assertThrows(ZipException.class, () -> cd.readEntry(chan, 0));
+        assertThat(e).hasMessageThat().isEqualTo("unexpected EOF");
+      }
+    }
+  }
+
+  @Test
+  public void readEntry_locExtLengthBeyondSlackValidArchive() throws IOException {
+    byte[] name = "hello".getBytes(UTF_8);
+    byte[] value = "world".getBytes(UTF_8);
+    byte[] locExtra = new byte[200];
+    int crc = Hashing.crc32().hashBytes(value).asInt();
+
+    ByteBuffer buf = ByteBuffer.allocate(1024).order(ByteOrder.LITTLE_ENDIAN);
+    buf.putInt((int) ZipFile.LOCSIG);
+    buf.putShort((short) 0);
+    buf.putShort((short) 0);
+    buf.putShort((short) 0);
+    buf.putShort((short) 0);
+    buf.putShort((short) 0);
+    buf.putInt(crc);
+    buf.putInt(value.length);
+    buf.putInt(value.length);
+    buf.putShort((short) name.length);
+    buf.putShort((short) locExtra.length);
+    buf.put(name);
+    buf.put(locExtra);
+    buf.put(value);
+
+    int cenPos = buf.position();
+    buf.putInt((int) ZipFile.CENSIG);
+    buf.putShort((short) 0);
+    buf.putShort((short) 0);
+    buf.putShort((short) 0);
+    buf.putShort((short) 0);
+    buf.putShort((short) 0);
+    buf.putShort((short) 0);
+    buf.putInt(crc);
+    buf.putInt(value.length);
+    buf.putInt(value.length);
+    buf.putShort((short) name.length);
+    buf.putShort((short) 0); // cenExtLength = 0 while locExtLength = 200 (> EXTRA_FIELD_SLACK)
+    buf.putShort((short) 0);
+    buf.putShort((short) 0);
+    buf.putShort((short) 0);
+    buf.putInt(0);
+    buf.putInt(0);
+    buf.put(name);
+
+    int cenSize = buf.position() - cenPos;
+    buf.putInt((int) ZipFile.ENDSIG);
+    buf.putShort((short) 0);
+    buf.putShort((short) 0);
+    buf.putShort((short) 1);
+    buf.putShort((short) 1);
+    buf.putInt(cenSize);
+    buf.putInt(cenPos);
+    buf.putShort((short) 0);
+
+    byte[] archive = new byte[buf.position()];
+    buf.flip().get(archive);
+    Path path = temporaryFolder.newFile("large-locext.jar").toPath();
+    Files.write(path, archive);
+
+    try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+      Zip.CentralDirectory cd = Zip.CentralDirectory.read(path, chan);
+      assertThat(cd.readEntry(chan, 0)).isEqualTo(value);
+    }
+  }
 }
