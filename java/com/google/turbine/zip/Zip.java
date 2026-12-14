@@ -67,6 +67,7 @@ import org.jspecify.annotations.Nullable;
 public final class Zip {
 
   static final int LOCSIG = 0x04034b50;
+  static final int ENDSIG = 0x06054b50;
   static final int ZIP64_ENDSIG = 0x06064b50;
   static final int ZIP64_LOCSIG = 0x07064b50;
 
@@ -108,6 +109,9 @@ public final class Zip {
 
   private static ByteBuffer readFully(FileChannel chan, long offset, int length)
       throws IOException {
+    if (offset < 0) {
+      throw new ZipException("invalid zip offset: " + offset);
+    }
     ByteBuffer buf = ByteBuffer.allocate(length);
     long pos = offset;
     while (buf.hasRemaining()) {
@@ -126,6 +130,12 @@ public final class Zip {
   /// mmap_lock contention.
   private static ByteBuffer mapOrRead(FileChannel chan, long offset, long length)
       throws IOException {
+    if (length < 0 || length > Integer.MAX_VALUE) {
+      throw new ZipException("unsupported zip read length: " + length);
+    }
+    if (offset < 0) {
+      throw new ZipException("invalid zip offset: " + offset);
+    }
     if (length < MMAP_THRESHOLD) {
       return readFully(chan, offset, (int) length);
     }
@@ -280,7 +290,12 @@ public final class Zip {
           }
         }
       }
-      checkSignature(path, eocd, index, 5, 6, "ENDSIG");
+      if (!isSignature(eocd, index, 5, 6)) {
+        throw new ZipException(
+            String.format(
+                "%s: bad ENDSIG (expected: 0x%08x, actual: 0x%08x)",
+                path, ENDSIG, eocd.getInt(index)));
+      }
       int totalEntries = eocd.getChar(index + ENDTOT);
       long cdsize = UnsignedInts.toLong(eocd.getInt(index + ENDSIZ));
       long cdoffset = UnsignedInts.toLong(eocd.getInt(index + ENDOFF));
@@ -325,7 +340,7 @@ public final class Zip {
 
     private static long zip64cdsize(FileChannel chan, long size, long eocdOffset)
         throws IOException {
-      if (eocdOffset < 0 || eocdOffset + ZIP64_ENDHDR > size) {
+      if (eocdOffset < 0 || eocdOffset > size - ZIP64_ENDHDR) {
         return -1;
       }
       ByteBuffer zip64eocd = readFully(chan, eocdOffset, ZIP64_ENDHDR);
@@ -360,7 +375,7 @@ public final class Zip {
      * array, so it must not be modified or retained after {@code accept} returns. Use {@link
      * #entryName} and {@link #readEntry} to read the entry for an offset.
      */
-    public void forEachEntry(EntryNameConsumer consumer) {
+    public void forEachEntry(EntryNameConsumer consumer) throws ZipException {
       int limit = cd.limit();
       byte[] buf;
       int base;
@@ -373,12 +388,16 @@ public final class Zip {
         base = 0;
       }
       for (int cdindex = 0; cdindex < limit; ) {
-        checkSignature(path, cd, cdindex, 1, 2, "CENSIG");
+        if (limit - cdindex < CENHDR || !isSignature(cd, cdindex, 1, 2)) {
+          throw new ZipException(path + ": bad CEN header at offset " + cdindex);
+        }
         int nameLength = cd.getChar(cdindex + CENNAM);
         int extLength = cd.getChar(cdindex + CENEXT);
         int commentLength = cd.getChar(cdindex + CENCOM);
         int nameOffset = cdindex + CENHDR;
-        Objects.checkFromIndexSize(nameOffset, nameLength, limit);
+        if (nameLength + extLength + commentLength > limit - nameOffset) {
+          throw new ZipException(path + ": truncated CEN entry at offset " + cdindex);
+        }
         consumer.accept(cdindex, buf, base + nameOffset, nameLength);
         cdindex = nameOffset + nameLength + extLength + commentLength;
       }

@@ -68,6 +68,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 import org.jspecify.annotations.Nullable;
@@ -886,6 +887,21 @@ public final class LazyZipClassPathTest {
     throw new AssertionError();
   }
 
+  private static void assertBadCenError(List<Path> jars, Path badJar) throws Exception {
+    UncheckedIOException direct = assertThrows(UncheckedIOException.class, () -> actual(jars));
+    assertThat(direct).hasMessageThat().isEqualTo("error reading " + badJar);
+    assertThat(direct).hasCauseThat().isInstanceOf(ZipException.class);
+    assertThat(direct).hasCauseThat().hasMessageThat().contains("bad CEN header");
+    try (TurbineExecutor parallel = TurbineExecutor.create(/* parallel= */ true, 0)) {
+      Throwable thrown =
+          assertThrows(Throwable.class, () -> ClassPathBinder.bindClasspath(parallel, jars));
+      assertThat(thrown.getCause()).isInstanceOf(UncheckedIOException.class);
+      assertThat(thrown.getCause()).hasMessageThat().isEqualTo(direct.getMessage());
+      assertThat(thrown.getCause()).hasCauseThat().isInstanceOf(ZipException.class);
+      assertThat(thrown.getCause()).hasCauseThat().hasMessageThat().contains("bad CEN header");
+    }
+  }
+
   /** Copies {@code jar}, with a bad signature in the last central directory header. */
   private Path badSignature(Path jar) throws IOException {
     byte[] bytes = Files.readAllBytes(jar);
@@ -906,11 +922,8 @@ public final class LazyZipClassPathTest {
     assertSameError(ImmutableList.of(good, missing));
 
     Path bad = badSignature(jar("bad.jar", "p/C.class", "p/D.class"));
-    AssertionError a =
-        assertThrows(AssertionError.class, () -> actual(ImmutableList.of(good, bad)));
-    assertThat(a).hasMessageThat().contains("bad CENSIG");
-    assertSameError(ImmutableList.of(good, bad));
-    assertSameError(ImmutableList.of(good, bad, missing));
+    assertBadCenError(ImmutableList.of(good, bad), bad);
+    assertBadCenError(ImmutableList.of(good, bad, missing), bad);
     assertSameError(ImmutableList.of(good, missing, bad));
 
     Path brokenModule = jar("broken.jar", "q/A.class", "broken/module-info.class", "q/B.class");
@@ -919,7 +932,7 @@ public final class LazyZipClassPathTest {
 
     // Errors after non-ASCII or malformed names, in the same jar.
     Path oddThenBad = badSignature(jar("odd.jar", "\u00e9/A.class", "p/D.class"));
-    assertSameError(ImmutableList.of(good, oddThenBad, missing));
+    assertBadCenError(ImmutableList.of(good, oddThenBad, missing), oddThenBad);
     Path oddThenBrokenModule =
         jar("odd-broken.jar", "/Lead.class", "broken/module-info.class", "q/B.class");
     assertSameError(ImmutableList.of(oddThenBrokenModule, missing));

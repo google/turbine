@@ -645,16 +645,21 @@ final class LazyZipClassPath implements ClassPath {
       if (!(jar instanceof ClassPathJar)) {
         continue;
       }
-      jar.cd()
-          .forEachEntry((cdindex, buf, offset, length) -> {
-            int end = offset + length;
-            if (!regionEquals(buf, offset, end, manifestBytes)
-                && !startsWith(buf, offset, end, transitivePrefixBytes)
-                && !endsWith(buf, offset, end, dotClassBytes)) {
-              resources.put(
-                  new String(buf, offset, length, UTF_8), new PooledEntry(jar.cd(), pool, cdindex));
-            }
-          });
+      try {
+        jar.cd()
+            .forEachEntry((cdindex, buf, offset, length) -> {
+              int end = offset + length;
+              if (!regionEquals(buf, offset, end, manifestBytes)
+                  && !startsWith(buf, offset, end, transitivePrefixBytes)
+                  && !endsWith(buf, offset, end, dotClassBytes)) {
+                resources.put(
+                    new String(buf, offset, length, UTF_8),
+                    new PooledEntry(jar.cd(), pool, cdindex));
+              }
+            });
+      } catch (IOException e) {
+        throw new IOError(e);
+      }
     }
     return resources;
   }

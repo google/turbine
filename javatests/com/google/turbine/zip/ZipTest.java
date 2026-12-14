@@ -446,9 +446,7 @@ public class ZipTest {
     try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
       cd = Zip.CentralDirectory.read(path, chan);
     }
-    assertThrows(
-        IndexOutOfBoundsException.class,
-        () -> cd.forEachEntry((cdindex, buf, offset, length) -> {}));
+    assertThrows(ZipException.class, () -> cd.forEachEntry((cdindex, buf, offset, length) -> {}));
   }
 
   @Test
@@ -636,6 +634,144 @@ public class ZipTest {
     try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
       Zip.CentralDirectory cd = Zip.CentralDirectory.read(path, chan);
       assertThat(cd.readEntry(chan, 0)).isEqualTo(value);
+    }
+  }
+
+  @Test
+  public void centralDirectoryRead_badEndSigThrowsZipException() throws IOException {
+    Path path = temporaryFolder.newFile("bad-endsig.jar").toPath();
+    Files.write(path, new byte[64]);
+    try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+      ZipException e =
+          assertThrows(ZipException.class, () -> Zip.CentralDirectory.read(path, chan));
+      assertThat(e).hasMessageThat().contains("bad ENDSIG");
+    }
+  }
+
+  @Test
+  public void centralDirectoryRead_negativeCdOffsetThrowsZipException() throws IOException {
+    for (int cdSize : new int[] {500, 70_000}) {
+      Path path = temporaryFolder.newFile("neg-cdoff-" + cdSize + ".jar").toPath();
+      try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(path))) {
+        createEntry(zos, "hello", "world".getBytes(UTF_8));
+      }
+      byte[] bytes = Files.readAllBytes(path);
+      int eocd = bytes.length - Zip.ENDHDR;
+      ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putInt(eocd + Zip.ENDSIZ, cdSize);
+      Files.write(path, bytes);
+      try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+        ZipException e =
+            assertThrows(ZipException.class, () -> Zip.CentralDirectory.read(path, chan));
+        assertThat(e).hasMessageThat().contains("invalid zip offset");
+      }
+    }
+  }
+
+  @Test
+  public void centralDirectoryRead_tinyZip64SentinelThrowsZipException() throws IOException {
+    ByteBuffer eocd = ByteBuffer.allocate(Zip.ENDHDR).order(ByteOrder.LITTLE_ENDIAN);
+    eocd.putInt(Zip.ENDSIG);
+    eocd.putChar(Zip.ENDTOT, (char) Zip.ZIP64_MAGICCOUNT);
+    Path path = temporaryFolder.newFile("tiny-zip64.jar").toPath();
+    Files.write(path, eocd.array());
+    try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+      ZipException e =
+          assertThrows(ZipException.class, () -> Zip.CentralDirectory.read(path, chan));
+      assertThat(e).hasMessageThat().contains("invalid zip offset");
+    }
+  }
+
+  @Test
+  public void centralDirectoryRead_unsupportedZip64CdSizeThrowsZipException() throws IOException {
+    for (long badSize : new long[] {-2L, (long) Integer.MAX_VALUE + 1}) {
+      ByteBuffer buf =
+          ByteBuffer.allocate(Zip.ZIP64_ENDHDR + Zip.ZIP64_LOCHDR + Zip.ENDHDR)
+              .order(ByteOrder.LITTLE_ENDIAN);
+      buf.putInt(0, Zip.ZIP64_ENDSIG);
+      buf.putLong(Zip.ZIP64_ENDSIZ, badSize);
+      int loc = Zip.ZIP64_ENDHDR;
+      buf.putInt(loc, Zip.ZIP64_LOCSIG);
+      buf.putLong(loc + 8, 0L);
+      int eocd = loc + Zip.ZIP64_LOCHDR;
+      buf.putInt(eocd, Zip.ENDSIG);
+      buf.putChar(eocd + Zip.ENDTOT, (char) Zip.ZIP64_MAGICCOUNT);
+      Path path = temporaryFolder.newFile("bad-zip64-cdsize-" + badSize + ".jar").toPath();
+      Files.write(path, buf.array());
+      try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+        ZipException e =
+            assertThrows(ZipException.class, () -> Zip.CentralDirectory.read(path, chan));
+        assertThat(e).hasMessageThat().contains("unsupported zip read length");
+      }
+    }
+  }
+
+  @Test
+  public void centralDirectoryRead_zip64LocatorOffsetOverflowIgnored() throws IOException {
+    ByteBuffer buf =
+        ByteBuffer.allocate(Zip.ZIP64_LOCHDR + Zip.ENDHDR).order(ByteOrder.LITTLE_ENDIAN);
+    buf.putInt(0, Zip.ZIP64_LOCSIG);
+    buf.putLong(8, Long.MAX_VALUE);
+    int eocd = Zip.ZIP64_LOCHDR;
+    buf.putInt(eocd, Zip.ENDSIG);
+    buf.putChar(eocd + Zip.ENDTOT, (char) Zip.ZIP64_MAGICCOUNT);
+    buf.putInt(eocd + Zip.ENDSIZ, 0);
+    Path path = temporaryFolder.newFile("zip64-loc-overflow.jar").toPath();
+    Files.write(path, buf.array());
+    try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+      Zip.CentralDirectory cd = Zip.CentralDirectory.read(path, chan);
+      cd.forEachEntry((_, _, _, _) -> {});
+    }
+  }
+
+  @Test
+  public void forEachEntry_truncatedExtraAndCommentThrowZipException() throws IOException {
+    for (int fieldOffset : new int[] {Zip.CENEXT, Zip.CENCOM}) {
+      Path path = temporaryFolder.newFile("truncated-cen-" + fieldOffset + ".jar").toPath();
+      try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(path))) {
+        createEntry(zos, "hello", "world".getBytes(UTF_8));
+      }
+      byte[] bytes = Files.readAllBytes(path);
+      int cen = findCenOffset(bytes);
+      ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putChar(cen + fieldOffset, (char) 64);
+      Files.write(path, bytes);
+      try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+        Zip.CentralDirectory cd = Zip.CentralDirectory.read(path, chan);
+        ZipException e =
+            assertThrows(ZipException.class, () -> cd.forEachEntry((_, _, _, _) -> {}));
+        assertThat(e).hasMessageThat().contains("truncated CEN entry");
+      }
+    }
+  }
+
+  @Test
+  public void forEachEntry_badCenHeaderThrowsZipException() throws IOException {
+    Path path = temporaryFolder.newFile("bad-censig.jar").toPath();
+    try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(path))) {
+      createEntry(zos, "hello", "world".getBytes(UTF_8));
+    }
+    byte[] bytes = Files.readAllBytes(path);
+    int cen = findCenOffset(bytes);
+    bytes[cen] = 0;
+    Files.write(path, bytes);
+    try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+      Zip.CentralDirectory cd = Zip.CentralDirectory.read(path, chan);
+      ZipException e = assertThrows(ZipException.class, () -> cd.forEachEntry((_, _, _, _) -> {}));
+      assertThat(e).hasMessageThat().contains("bad CEN header");
+    }
+  }
+
+  @Test
+  public void forEachEntry_shortCenHeaderThrowsZipException() throws IOException {
+    Path path = temporaryFolder.newFile("short-cen.jar").toPath();
+    byte[] bytes = new byte[10 + Zip.ENDHDR];
+    ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    buf.putInt(10, Zip.ENDSIG);
+    buf.putInt(10 + Zip.ENDSIZ, 10);
+    Files.write(path, bytes);
+    try (FileChannel chan = FileChannel.open(path, StandardOpenOption.READ)) {
+      Zip.CentralDirectory cd = Zip.CentralDirectory.read(path, chan);
+      ZipException e = assertThrows(ZipException.class, () -> cd.forEachEntry((_, _, _, _) -> {}));
+      assertThat(e).hasMessageThat().contains("bad CEN header");
     }
   }
 }
