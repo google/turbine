@@ -392,6 +392,14 @@ public class StreamLexer implements Lexer {
       isJavadoc = true;
       readFrom();
     }
+    if (reader.skipTraditionalCommentText()) {
+      // the current character is the / in the closing */
+      if (isJavadoc) {
+        javadoc = TurbineJavadoc.traditional(position, reader.position(), source());
+      }
+      eat();
+      return;
+    }
     // find the */ at the end of the comment
     while (true) {
       switch (ch) {
@@ -510,6 +518,11 @@ public class StreamLexer implements Lexer {
 
   // the current token prefix is //, the token is a JLS 3.7 end of line comment
   private @Nullable Token endOfLineComment() {
+    if (reader.skipLineCommentText()) {
+      // the current character is the line terminator
+      eat();
+      return null;
+    }
     while (true) {
       switch (ch) {
         case '\n', '\r' -> {

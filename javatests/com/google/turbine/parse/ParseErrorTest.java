@@ -17,6 +17,7 @@
 package com.google.turbine.parse;
 
 import static com.google.common.truth.Truth.assertThat;
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.base.Joiner;
@@ -524,6 +525,89 @@ public class ParseErrorTest {
                 "<>:2: error: unexpected modifier: [public]", //
                 "public",
                 "      ^"));
+  }
+
+  @Test
+  public void unclosedCommentUtf8() {
+    for (String input : new String[] {"class T { /*", "class T { /*/", "class T { /** x *"}) {
+      TurbineError e = assertThrows(TurbineError.class, () -> Parser.parse(utf8(input)));
+      assertThat(e)
+          .hasMessageThat()
+          .isEqualTo(
+              lines(
+                  "<>:1: error: unclosed comment", //
+                  input,
+                  "          ^"));
+    }
+  }
+
+  @Test
+  public void eofAfterComment() {
+    for (String input :
+        new String[] {"class T { /**/", "class T { /* x */", "class T { /** x */"}) {
+      TurbineError e = assertThrows(TurbineError.class, () -> Parser.parse(utf8(input)));
+      assertThat(e)
+          .hasMessageThat()
+          .isEqualTo(
+              lines(
+                  "<>:1: error: unexpected end of input", //
+                  input,
+                  " ".repeat(input.length() - 1) + "^"));
+    }
+  }
+
+  @Test
+  public void commentsWithCrlf() {
+    String input = "/** a\r\n */\r\n// b\r\nclass T { /* c\r\n */ int x = 1 }\r\n";
+    TurbineError e = assertThrows(TurbineError.class, () -> Parser.parse(utf8(input)));
+    assertThat(e)
+        .hasMessageThat()
+        .isEqualTo(
+            lines(
+                "<>:5: error: unterminated expression, expected ';' not found", //
+                " */ int x = 1 }",
+                "            ^"));
+  }
+
+  @Test
+  public void unicodeEscapeEndsComment() {
+    String input = "class T { /* \\u002a/ int x = 1 } */ }";
+    TurbineError e = assertThrows(TurbineError.class, () -> Parser.parse(utf8(input)));
+    assertThat(e)
+        .hasMessageThat()
+        .isEqualTo(
+            lines(
+                "<>:1: error: unterminated expression, expected ';' not found", //
+                input,
+                "                             ^"));
+  }
+
+  @Test
+  public void unicodeEscapeEndsLineComment() {
+    String input = "class T { // \\u000a int x = 1 }";
+    TurbineError e = assertThrows(TurbineError.class, () -> Parser.parse(utf8(input)));
+    assertThat(e)
+        .hasMessageThat()
+        .isEqualTo(
+            lines(
+                "<>:1: error: unterminated expression, expected ';' not found", //
+                input,
+                "                            ^"));
+  }
+
+  @Test
+  public void unpairedSurrogateInComment() {
+    for (String input :
+        new String[] {
+          "class T { /* \uD800 */ }", "class T { // \uD800\n }", "class T { /* \\\uD800 */ }"
+        }) {
+      TurbineError e = assertThrows(TurbineError.class, () -> Parser.parse(input));
+      assertThat(e).hasMessageThat().contains("error: unpaired surrogate 0xd800");
+    }
+  }
+
+  private static SourceFile utf8(String input) {
+    return SourceFile.fromUtf8("<>", () -> input.getBytes(UTF_8));
   }
 
   private static String lines(String... lines) {

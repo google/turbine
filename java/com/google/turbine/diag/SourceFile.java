@@ -16,8 +16,14 @@
 
 package com.google.turbine.diag;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
@@ -38,6 +44,16 @@ public class SourceFile {
     this.source = source;
   }
 
+  /// Creates a [SourceFile] lazily read as UTF-8 from `file`.
+  public static SourceFile fromPath(String path, Path file) {
+    return new SourceFile(path, new PathSupplier(file));
+  }
+
+  /// Creates a [SourceFile] lazily decoded as UTF-8 from `bytes`.
+  public static SourceFile fromUtf8(String path, Supplier<byte[]> bytes) {
+    return new SourceFile(path, new Utf8Supplier(bytes));
+  }
+
   /// The path.
   public String path() {
     return path;
@@ -46,6 +62,31 @@ public class SourceFile {
   /// The source.
   public String source() {
     return source.get();
+  }
+
+  /// Returns `false` if the source was decoded from UTF-8 and therefore its raw characters cannot
+  /// contain unpaired UTF-16 surrogates.
+  public boolean mayHaveUnpairedSurrogates() {
+    // UTF-8 decoding replaces malformed input with U+FFFD and never yields unpaired surrogates.
+    return !(source instanceof PathSupplier || source instanceof Utf8Supplier);
+  }
+
+  private record PathSupplier(Path path) implements Supplier<String> {
+    @Override
+    public String get() {
+      try {
+        return Files.readString(path, UTF_8);
+      } catch (IOException e) {
+        throw new UncheckedIOException(e);
+      }
+    }
+  }
+
+  private record Utf8Supplier(Supplier<byte[]> bytes) implements Supplier<String> {
+    @Override
+    public String get() {
+      return new String(bytes.get(), UTF_8);
+    }
   }
 
   /// Returns a substring of the source, memoizing the source in [#lineMap()].

@@ -28,6 +28,13 @@ public class UnicodeEscapePreprocessor {
 
   private final SourceFile source;
   private final String input;
+  // Whether traditional comments may be skipped with String#indexOf (input decoded from UTF-8, so
+  // it has no raw unpaired surrogates for eat() to diagnose).
+  private final boolean fastComments;
+  // Whether line comments may also be skipped (additionally requires no '\r' line terminators).
+  private final boolean fastLineComments;
+  // Whether the input may contain Unicode escapes, so comments containing '\' must fall back.
+  private final boolean mayHaveUnicodeEscapes;
 
   private int idx = 0;
   private int ch;
@@ -36,6 +43,9 @@ public class UnicodeEscapePreprocessor {
   public UnicodeEscapePreprocessor(SourceFile source) {
     this.source = source;
     this.input = source.source();
+    this.fastComments = !source.mayHaveUnpairedSurrogates();
+    this.fastLineComments = fastComments && input.indexOf('\r') == -1;
+    this.mayHaveUnicodeEscapes = fastComments && input.contains("\\u");
   }
 
   /// Returns the current position in the input.
@@ -122,6 +132,59 @@ public class UnicodeEscapePreprocessor {
       c = next();
     }
     return c;
+  }
+
+  /// Skips the rest of a traditional comment after the comment opener (`/*` or `/**`), leaving the
+  /// closing `/` as the current character. The caller has already handled `/**/`. Returns false
+  /// without changing state if the comment must be read one character at a time.
+  boolean skipTraditionalCommentText() {
+    if (!fastComments) {
+      return false;
+    }
+    int from = rawPosition();
+    if (from == -1) {
+      return false;
+    }
+    int end = input.indexOf("*/", from);
+    if (end == -1 || (mayHaveUnicodeEscapes && input.indexOf('\\', from, end) != -1)) {
+      return false;
+    }
+    advanceTo(end + 1);
+    return true;
+  }
+
+  /// Skips the rest of a line comment after the opening `//`, leaving the terminating `'\n'` as the
+  /// current character. Returns false without changing state if the comment must be read one
+  /// character at a time.
+  boolean skipLineCommentText() {
+    if (!fastLineComments) {
+      return false;
+    }
+    int from = rawPosition();
+    if (from == -1) {
+      return false;
+    }
+    int end = input.indexOf('\n', from);
+    if (end == -1 || (mayHaveUnicodeEscapes && input.indexOf('\\', from, end) != -1)) {
+      return false;
+    }
+    advanceTo(end);
+    return true;
+  }
+
+  /// Returns the raw input index of the current character, or `-1` if the current character was not
+  /// read directly from `input[idx - 1]` (end of input, a surrogate pair, or a Unicode escape whose
+  /// value differs from its last hex digit). If an escape's value equals its last hex digit (e.g.,
+  /// `\u0036` -> `'6'`), that digit's index is returned, which is equivalent for comment scanning.
+  private int rawPosition() {
+    int i = idx - 1;
+    return i >= 0 && i < input.length() && input.charAt(i) == ch ? i : -1;
+  }
+
+  private void advanceTo(int i) {
+    idx = i + 1;
+    ch = input.charAt(i);
+    evenLeadingSlashes = true;
   }
 
   /// The characters that can be skipped in a balanced block outside comments and literals.

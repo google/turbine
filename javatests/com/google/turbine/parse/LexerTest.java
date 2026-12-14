@@ -17,13 +17,20 @@
 package com.google.turbine.parse;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 import static com.google.common.truth.TruthJUnit.assume;
+import static java.nio.charset.StandardCharsets.UTF_8;
 
+import com.google.common.collect.ImmutableList;
+import com.google.common.reflect.ClassPath;
 import com.google.common.truth.Expect;
 import com.google.turbine.cache.StringCache;
 import com.google.turbine.diag.SourceFile;
+import com.google.turbine.diag.TurbineDiagnostic;
+import com.google.turbine.diag.TurbineError;
 import com.google.turbine.escape.SourceCodeEscapers;
 import com.google.turbine.model.TurbineJavadoc;
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -608,5 +615,217 @@ public class LexerTest {
     // Unicode escapes and identifier-ignorable characters are part of the raw identifier text
     assertThat(lex("a\\u0062c d")).containsExactly("IDENT(a\\u0062c)", "IDENT(d)", "EOF");
     assertThat(lex("a\u0000b c")).containsExactly("IDENT(a\u0000b)", "IDENT(c)", "EOF");
+  }
+
+  private static final ImmutableList<String> COMMENT_FAST_PATH_INPUTS =
+      ImmutableList.of(
+          // line comments, including at the end of the input
+          "a//comment\nb //comment",
+          "a //",
+          "a // x",
+          "a //\n",
+          "a //\nb",
+          "a // x\r\nb // y\r\n",
+          "a // x\rb // y\r",
+          "a // x\r",
+          "a // \u001a\nb",
+          "a // \u001a",
+          "a // \\\nb",
+          // traditional comments and javadoc
+          "/*/",
+          "a /*/",
+          "/**/",
+          "a /**/",
+          "a /**/ b",
+          "a /*/ */ b",
+          "a /*/*/ b",
+          "a /***/ b",
+          "a /****/ b",
+          "a /** doc */ b",
+          "a /** doc **/ b",
+          "a /** doc\r\n * more\r\n */\r\nb",
+          "a /* \u001a */ b",
+          "a /* \\ */ b",
+          "a /** \\*/ b",
+          "a /*",
+          "a /**",
+          "a /** x *",
+          "a /* x */",
+          "a /** x */",
+          "a /* x */\u001a",
+          // markdown javadoc
+          "/// doc\nclass T {}",
+          "/// doc\n/// more\n// not markdown\nclass T {}",
+          "/// doc",
+          "/// doc\n//",
+          // Unicode escapes
+          "a // \\u000a b",
+          "a // \\u000A b\nc",
+          "a // \\u000d b\nc",
+          "a /* \\u002a/ b */ c",
+          "a /** \\u002a/ b",
+          "a /* \\\\u002a/ */ b",
+          "a /* \\\\\\u002a/ */ b",
+          "a /** x */ \\u0062",
+          "a /* x */\\u0062",
+          "a /** x */\\u0062",
+          "a // x\n\\u0062",
+          "a /* x */\\u002f\\u002f y\nb",
+          "a /*\\u0036*/ b",
+          "a /**\\u0036*/ b",
+          "/\\u002a x */ a",
+          "/\\u002a\\u002a x */ a",
+          "\\u002f\\u002f x\na",
+          "a /* \\u0041 */ b",
+          // supplementary characters
+          "a /* \uD83D\uDE00 */ b",
+          "a /*\uD83D\uDE00*/ b",
+          "a /* \\\uD83D\uDE00 */ b",
+          "a /* \\\\\uD83D\uDE00 */ b",
+          "a // \uD83D\uDE00\nb",
+          "a //\uD83D\uDE00\nb",
+          "a // \uD83D\uDE00");
+
+  @Test
+  public void commentFastPaths() {
+    for (String input : COMMENT_FAST_PATH_INPUTS) {
+      checkCommentFastPaths(SourceFile.fromUtf8(null, () -> input.getBytes(UTF_8)));
+    }
+    // Malformed UTF-8 surrogate sequences decode to U+FFFD, never unpaired UTF-16 surrogates.
+    byte[] malformedUtf8Surrogate =
+        new byte[] {'a', ' ', '/', '/', ' ', (byte) 0xED, (byte) 0xA0, (byte) 0x80, '\n', 'b'};
+    checkCommentFastPaths(SourceFile.fromUtf8(null, () -> malformedUtf8Surrogate));
+  }
+
+  @Test
+  public void commentFastPathsTestdata() throws IOException {
+    int count = 0;
+    for (ClassPath.ResourceInfo resource :
+        ClassPath.from(getClass().getClassLoader()).getResources()) {
+      String name = resource.getResourceName();
+      if (name.startsWith("com/google/turbine/")
+          && name.contains("/testdata/")
+          && (name.endsWith(".test") || name.endsWith(".input"))) {
+        String input = resource.asCharSource(UTF_8).read();
+        checkCommentFastPaths(SourceFile.fromUtf8(null, () -> input.getBytes(UTF_8)));
+        String crlf = input.replace("\n", "\r\n");
+        checkCommentFastPaths(SourceFile.fromUtf8(null, () -> crlf.getBytes(UTF_8)));
+        count++;
+      }
+    }
+    assertThat(count).isGreaterThan(100);
+  }
+
+  @Test
+  public void commentFastPathsTaken() {
+    assertThat(commentFastPathCount("a // x\nb")).isEqualTo(1);
+    assertThat(commentFastPathCount("a /* x */ b /** y */ c")).isEqualTo(2);
+    assertThat(commentFastPathCount("a /* \uD83D\uDE00 */ b // \\ c\n")).isEqualTo(2);
+    // CRLF falls back for line comments, still takes fast path for traditional comments
+    assertThat(commentFastPathCount("a // x\r\nb /* y */ c")).isEqualTo(1);
+    // String-backed SourceFiles may contain unpaired surrogates and fall back
+    assertThat(commentFastPathCount(new SourceFile(null, "a // x\nb /* y */ c"))).isEqualTo(0);
+    // end of input / unclosed comments
+    assertThat(commentFastPathCount("a //")).isEqualTo(0);
+    assertThat(commentFastPathCount("a // x")).isEqualTo(0);
+    assertThat(commentFastPathCount("a /*/")).isEqualTo(0);
+    // markdown javadoc
+    assertThat(commentFastPathCount("/// x\na")).isEqualTo(0);
+    // backslashes when input may contain Unicode escapes
+    assertThat(commentFastPathCount("a /* \\u0041 */ b")).isEqualTo(0);
+    assertThat(commentFastPathCount("a // \\u000a b\nc")).isEqualTo(0);
+    assertThat(commentFastPathCount("a /* x */ \\u0062")).isEqualTo(1);
+    assertThat(commentFastPathCount("a /* x */\\u0062")).isEqualTo(1);
+    // supplementary character immediately after comment opener falls back via rawPosition()
+    assertThat(commentFastPathCount("a /*\uD83D\uDE00*/ b")).isEqualTo(0);
+    assertThat(commentFastPathCount("a //\uD83D\uDE00\nb")).isEqualTo(0);
+  }
+
+  private static void checkCommentFastPaths(SourceFile source) {
+    assertWithMessage(source.source())
+        .that(lexWithPositions(new FastPathCounter(source)))
+        .isEqualTo(lexWithPositions(new NoFastPaths(source)));
+  }
+
+  private static int commentFastPathCount(String input) {
+    return commentFastPathCount(SourceFile.fromUtf8(null, () -> input.getBytes(UTF_8)));
+  }
+
+  private static int commentFastPathCount(SourceFile source) {
+    FastPathCounter reader = new FastPathCounter(source);
+    var _ = lexWithPositions(reader);
+    return reader.count;
+  }
+
+  private static ImmutableList<Object> lexWithPositions(UnicodeEscapePreprocessor reader) {
+    Lexer lexer = new StreamLexer(reader, new StringCache());
+    ImmutableList.Builder<Object> result = ImmutableList.builder();
+    try {
+      Token token;
+      do {
+        token = lexer.next();
+        result.add(token + "@" + lexer.position());
+        switch (token) {
+          case IDENT,
+              CHAR_LITERAL,
+              STRING_LITERAL,
+              INT_LITERAL,
+              LONG_LITERAL,
+              FLOAT_LITERAL,
+              DOUBLE_LITERAL ->
+              result.add(lexer.stringValue());
+          default -> {}
+        }
+        if (lexer.javadoc() != null) {
+          result.add(lexer.javadoc());
+        }
+      } while (token != Token.EOF);
+    } catch (TurbineError e) {
+      for (TurbineDiagnostic d : e.diagnostics()) {
+        result.add(d.kind() + d.args().toString(), d);
+      }
+    }
+    return result.build();
+  }
+
+  private static class NoFastPaths extends UnicodeEscapePreprocessor {
+    NoFastPaths(SourceFile source) {
+      super(source);
+    }
+
+    @Override
+    boolean skipTraditionalCommentText() {
+      return false;
+    }
+
+    @Override
+    boolean skipLineCommentText() {
+      return false;
+    }
+  }
+
+  private static class FastPathCounter extends UnicodeEscapePreprocessor {
+    int count;
+
+    FastPathCounter(SourceFile source) {
+      super(source);
+    }
+
+    private boolean record(boolean fast) {
+      if (fast) {
+        count++;
+      }
+      return fast;
+    }
+
+    @Override
+    boolean skipTraditionalCommentText() {
+      return record(super.skipTraditionalCommentText());
+    }
+
+    @Override
+    boolean skipLineCommentText() {
+      return record(super.skipLineCommentText());
+    }
   }
 }
