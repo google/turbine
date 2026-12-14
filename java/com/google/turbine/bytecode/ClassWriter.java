@@ -16,8 +16,6 @@
 
 package com.google.turbine.bytecode;
 
-import com.google.common.io.ByteArrayDataOutput;
-import com.google.common.io.ByteStreams;
 import java.util.List;
 
 /// Class file writing.
@@ -28,64 +26,58 @@ public final class ClassWriter {
   /// Writes a [ClassFile] to bytecode.
   public static byte[] writeClass(ClassFile classfile) {
     ConstantPool pool = new ConstantPool();
-    ByteArrayDataOutput output = ByteStreams.newDataOutput();
-    output.writeShort(classfile.access());
-    output.writeShort(pool.classInfo(classfile.name()));
-    output.writeShort(classfile.superName() != null ? pool.classInfo(classfile.superName()) : 0);
-    output.writeShort(classfile.interfaces().size());
-    for (String i : classfile.interfaces()) {
-      output.writeShort(pool.classInfo(i));
+    ByteWriter body = new ByteWriter();
+    body.writeU2(classfile.access());
+    body.writeU2(pool.classInfo(classfile.name()));
+    String superName = classfile.superName();
+    body.writeU2(superName != null ? pool.classInfo(superName) : 0);
+
+    List<String> interfaces = classfile.interfaces();
+    int numInterfaces = interfaces.size();
+    body.writeU2(numInterfaces);
+    for (int i = 0; i < numInterfaces; i++) {
+      body.writeU2(pool.classInfo(interfaces.get(i)));
     }
-    output.writeShort(classfile.fields().size());
-    for (ClassFile.FieldInfo f : classfile.fields()) {
-      writeField(pool, output, f);
+
+    List<ClassFile.FieldInfo> fields = classfile.fields();
+    int numFields = fields.size();
+    body.writeU2(numFields);
+    for (int i = 0; i < numFields; i++) {
+      writeField(pool, body, fields.get(i));
     }
-    output.writeShort(classfile.methods().size());
-    for (ClassFile.MethodInfo m : classfile.methods()) {
-      writeMethod(pool, output, m);
+
+    List<ClassFile.MethodInfo> methods = classfile.methods();
+    int numMethods = methods.size();
+    body.writeU2(numMethods);
+    for (int i = 0; i < numMethods; i++) {
+      writeMethod(pool, body, methods.get(i));
     }
-    writeAttributes(pool, output, LowerAttributes.classAttributes(classfile));
-    return finishClass(pool, output, classfile);
+
+    AttributeWriter.writeClassAttributes(pool, body, classfile);
+    return finishClass(pool, body, classfile);
   }
 
-  private static void writeMethod(
-      ConstantPool pool, ByteArrayDataOutput output, ClassFile.MethodInfo method) {
-    output.writeShort(method.access());
-    output.writeShort(pool.utf8(method.name()));
-    output.writeShort(pool.utf8(method.descriptor()));
-    writeAttributes(pool, output, LowerAttributes.methodAttributes(method));
+  private static void writeField(ConstantPool pool, ByteWriter body, ClassFile.FieldInfo field) {
+    body.writeU2(field.access());
+    body.writeU2(pool.utf8(field.name()));
+    body.writeU2(pool.utf8(field.descriptor()));
+    AttributeWriter.writeFieldAttributes(pool, body, field);
   }
 
-  private static void writeField(
-      ConstantPool pool, ByteArrayDataOutput output, ClassFile.FieldInfo field) {
-    output.writeShort(field.access());
-    output.writeShort(pool.utf8(field.name()));
-    output.writeShort(pool.utf8(field.descriptor()));
-    writeAttributes(pool, output, LowerAttributes.fieldAttributes(field));
+  private static void writeMethod(ConstantPool pool, ByteWriter body, ClassFile.MethodInfo method) {
+    body.writeU2(method.access());
+    body.writeU2(pool.utf8(method.name()));
+    body.writeU2(pool.utf8(method.descriptor()));
+    AttributeWriter.writeMethodAttributes(pool, body, method);
   }
 
-  private static void writeAttributes(
-      ConstantPool pool, ByteArrayDataOutput body, List<Attribute> attributes) {
-    body.writeShort(attributes.size());
-    for (Attribute attribute : attributes) {
-      new AttributeWriter(pool).write(body, attribute);
-    }
-  }
-
-  static void writeConstantPool(ConstantPool constantPool, ByteArrayDataOutput output) {
-    output.writeShort(constantPool.nextEntry);
-    constantPool.writeEntries(output);
-  }
-
-  private static byte[] finishClass(
-      ConstantPool pool, ByteArrayDataOutput body, ClassFile classfile) {
-    ByteArrayDataOutput result = ByteStreams.newDataOutput();
-    result.writeInt(MAGIC);
-    result.writeShort(classfile.minorVersion());
-    result.writeShort(classfile.majorVersion());
-    writeConstantPool(pool, result);
-    result.write(body.toByteArray());
-    return result.toByteArray();
+  private static byte[] finishClass(ConstantPool pool, ByteWriter body, ClassFile classfile) {
+    byte[] result = new byte[8 + pool.serializedSize() + body.position()];
+    ByteWriter.putU4(result, 0, MAGIC);
+    ByteWriter.putU2(result, 4, classfile.minorVersion());
+    ByteWriter.putU2(result, 6, classfile.majorVersion());
+    body.copyTo(result, pool.copyTo(result, 8));
+    return result;
   }
 
   private ClassWriter() {}

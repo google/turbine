@@ -186,9 +186,18 @@ public class ConstantPool {
     return index;
   }
 
-  /// Writes the encoded constant pool entries (excluding the constant pool count).
-  void writeEntries(ByteArrayDataOutput output) {
-    output.write(bytes.rawBytes(), 0, bytes.size());
+  /// Returns the encoded byte length of `constant_pool_count` and `constant_pool[]`.
+  int serializedSize() {
+    return 2 + bytes.size();
+  }
+
+  /// Writes `constant_pool_count` and `constant_pool[]` into `dest` at `offset`, returning the end
+  /// offset.
+  int copyTo(byte[] dest, int offset) {
+    ByteWriter.putU2(dest, offset, nextEntry);
+    int length = bytes.size();
+    System.arraycopy(bytes.rawBytes(), 0, dest, offset + 2, length);
+    return offset + 2 + length;
   }
 
   private int insert(int width) {

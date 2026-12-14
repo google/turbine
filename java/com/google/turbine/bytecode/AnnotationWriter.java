@@ -16,8 +16,8 @@
 
 package com.google.turbine.bytecode;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.io.ByteArrayDataOutput;
+import static java.util.Objects.requireNonNull;
+
 import com.google.turbine.bytecode.ClassFile.AnnotationInfo;
 import com.google.turbine.bytecode.ClassFile.AnnotationInfo.ElementValue;
 import com.google.turbine.bytecode.ClassFile.AnnotationInfo.ElementValue.ArrayValue;
@@ -35,110 +35,110 @@ import com.google.turbine.bytecode.ClassFile.TypeAnnotationInfo.TypeParameterTar
 import com.google.turbine.bytecode.ClassFile.TypeAnnotationInfo.TypePath;
 import com.google.turbine.model.Const;
 import com.google.turbine.model.Const.Value;
+import java.util.List;
 import java.util.Map;
 
-/// Writes an [AnnotationInfo] to a class file.
-public class AnnotationWriter {
+/// Writes [AnnotationInfo] and [TypeAnnotationInfo] structures to a class file.
+final class AnnotationWriter {
 
-  final ConstantPool pool;
-  final ByteArrayDataOutput output;
-
-  public AnnotationWriter(ConstantPool pool, ByteArrayDataOutput output) {
-    this.pool = pool;
-    this.output = output;
-  }
-
-  public void writeAnnotation(AnnotationInfo annotation) {
-    output.writeShort(pool.utf8(annotation.typeName()));
-    output.writeShort(annotation.elementValuePairs().size());
-    for (Map.Entry<String, ElementValue> entry : annotation.elementValuePairs().entrySet()) {
-      output.writeShort(pool.utf8(entry.getKey()));
-      writeElementValue(entry.getValue());
+  static void writeAnnotation(ConstantPool pool, ByteWriter out, AnnotationInfo annotation) {
+    out.writeU2(pool.utf8(annotation.typeName()));
+    Map<String, ElementValue> pairs = annotation.elementValuePairs();
+    out.writeU2(pairs.size());
+    for (Map.Entry<String, ElementValue> entry : pairs.entrySet()) {
+      out.writeU2(pool.utf8(entry.getKey()));
+      writeElementValue(pool, out, entry.getValue());
     }
   }
 
-  void writeElementValue(ElementValue value) {
+  static void writeElementValue(ConstantPool pool, ByteWriter out, ElementValue value) {
     switch (value.kind()) {
-      case CONST -> writeConstElementValue(((ConstValue) value).value());
-      case ENUM -> writeEnumElementValue((EnumConstValue) value);
-      case CLASS -> writeClassElementValue((ConstTurbineClassValue) value);
-      case ARRAY -> writeArrayElementValue((ArrayValue) value);
-      case ANNOTATION -> writeAnnotationElementValue((ConstTurbineAnnotationValue) value);
+      case CONST -> writeConstElementValue(pool, out, ((ConstValue) value).value());
+      case ENUM -> {
+        EnumConstValue enumValue = (EnumConstValue) value;
+        out.writeU1('e');
+        out.writeU2(pool.utf8(enumValue.typeName()));
+        out.writeU2(pool.utf8(enumValue.constName()));
+      }
+      case CLASS -> {
+        out.writeU1('c');
+        out.writeU2(pool.utf8(((ConstTurbineClassValue) value).className()));
+      }
+      case ARRAY -> {
+        List<ElementValue> elements = ((ArrayValue) value).elements();
+        int n = elements.size();
+        out.writeU1('[');
+        out.writeU2(n);
+        for (int i = 0; i < n; i++) {
+          writeElementValue(pool, out, elements.get(i));
+        }
+      }
+      case ANNOTATION -> {
+        out.writeU1('@');
+        writeAnnotation(pool, out, ((ConstTurbineAnnotationValue) value).annotation());
+      }
     }
   }
 
-  private void writeConstElementValue(Value value) {
+  private static void writeConstElementValue(ConstantPool pool, ByteWriter out, Value value) {
     switch (value.constantTypeKind()) {
-      case BYTE -> writeConst('B', pool.integer(((Const.ByteValue) value).value()));
-      case CHAR -> writeConst('C', pool.integer(((Const.CharValue) value).value()));
-      case SHORT -> writeConst('S', pool.integer(((Const.ShortValue) value).value()));
-      case DOUBLE -> writeConst('D', pool.doubleInfo(((Const.DoubleValue) value).value()));
-      case FLOAT -> writeConst('F', pool.floatInfo(((Const.FloatValue) value).value()));
-      case INT -> writeConst('I', pool.integer(((Const.IntValue) value).value()));
-      case LONG -> writeConst('J', pool.longInfo(((Const.LongValue) value).value()));
-      case STRING -> writeConst('s', pool.utf8(((Const.StringValue) value).value()));
-      case BOOLEAN -> writeConst('Z', pool.integer(((Const.BooleanValue) value).value() ? 1 : 0));
+      case BYTE -> writeConst(out, 'B', pool.integer(((Const.ByteValue) value).value()));
+      case CHAR -> writeConst(out, 'C', pool.integer(((Const.CharValue) value).value()));
+      case SHORT -> writeConst(out, 'S', pool.integer(((Const.ShortValue) value).value()));
+      case DOUBLE -> writeConst(out, 'D', pool.doubleInfo(((Const.DoubleValue) value).value()));
+      case FLOAT -> writeConst(out, 'F', pool.floatInfo(((Const.FloatValue) value).value()));
+      case INT -> writeConst(out, 'I', pool.integer(((Const.IntValue) value).value()));
+      case LONG -> writeConst(out, 'J', pool.longInfo(((Const.LongValue) value).value()));
+      case STRING -> writeConst(out, 's', pool.utf8(((Const.StringValue) value).value()));
+      case BOOLEAN ->
+          writeConst(out, 'Z', pool.integer(((Const.BooleanValue) value).value() ? 1 : 0));
       default -> throw new AssertionError(value.constantTypeKind());
     }
   }
 
-  private void writeConst(char tag, int index) {
-    output.writeByte(tag);
-    output.writeShort(index);
+  private static void writeConst(ByteWriter out, char tag, int index) {
+    out.writeU1(tag);
+    out.writeU2(index);
   }
 
-  private void writeEnumElementValue(EnumConstValue value) {
-    output.writeByte('e');
-    output.writeShort(pool.utf8(value.typeName()));
-    output.writeShort(pool.utf8(value.constName()));
+  static void writeTypeAnnotation(
+      ConstantPool pool, ByteWriter out, TypeAnnotationInfo annotation) {
+    out.writeU1(annotation.targetType().tag());
+    writeTypeAnnotationTarget(out, annotation.target());
+    writeTypePath(out, annotation.path());
+    writeAnnotation(pool, out, annotation.anno());
   }
 
-  private void writeClassElementValue(ConstTurbineClassValue value) {
-    output.writeByte('c');
-    output.writeShort(pool.utf8(value.className()));
+  private static void writeTypePath(ByteWriter out, TypePath path) {
+    int depthPos = out.reserve(1);
+    out.putU1(depthPos, writeTypePathEntries(out, path));
   }
 
-  private void writeArrayElementValue(ArrayValue value) {
-    output.writeByte('[');
-    output.writeShort(value.elements().size());
-    for (ElementValue elementValue : value.elements()) {
-      writeElementValue(elementValue);
+  /// Writes the entries of `path` root-first and returns the number of entries written.
+  private static int writeTypePathEntries(ByteWriter out, TypePath path) {
+    if (path.kind() == null) {
+      return 0;
     }
+    int depth = writeTypePathEntries(out, requireNonNull(path.parent()));
+    out.writeU1(path.tag());
+    out.writeU1(path.typeArgumentIndex());
+    return depth + 1;
   }
 
-  private void writeAnnotationElementValue(ConstTurbineAnnotationValue value) {
-    output.writeByte('@');
-    writeAnnotation(value.annotation());
-  }
-
-  public void writeTypeAnnotation(TypeAnnotationInfo annotation) {
-    output.writeByte(annotation.targetType().tag());
-    writeTypeAnnotationTarget(annotation.target());
-    writePath(annotation.path());
-    writeAnnotation(annotation.anno());
-  }
-
-  private void writePath(TypePath path) {
-    ImmutableList<TypePath> flat = path.flatten();
-    output.writeByte(flat.size());
-    for (TypePath curr : flat) {
-      output.writeByte(curr.tag());
-      output.writeByte(curr.typeArgumentIndex());
-    }
-  }
-
-  private void writeTypeAnnotationTarget(Target target) {
+  private static void writeTypeAnnotationTarget(ByteWriter out, Target target) {
     switch (target.kind()) {
       case EMPTY -> {}
-      case TYPE_PARAMETER -> output.writeByte(((TypeParameterTarget) target).index());
-      case FORMAL_PARAMETER -> output.writeByte(((FormalParameterTarget) target).index());
-      case THROWS -> output.writeShort(((ThrowsTarget) target).index());
-      case SUPERTYPE -> output.writeShort(((SuperTypeTarget) target).index());
+      case TYPE_PARAMETER -> out.writeU1(((TypeParameterTarget) target).index());
+      case FORMAL_PARAMETER -> out.writeU1(((FormalParameterTarget) target).index());
+      case THROWS -> out.writeU2(((ThrowsTarget) target).index());
+      case SUPERTYPE -> out.writeU2(((SuperTypeTarget) target).index());
       case TYPE_PARAMETER_BOUND -> {
-        TypeParameterBoundTarget typeParameterBoundTarget = (TypeParameterBoundTarget) target;
-        output.writeByte(typeParameterBoundTarget.typeParameterIndex());
-        output.writeByte(typeParameterBoundTarget.boundIndex());
+        TypeParameterBoundTarget boundTarget = (TypeParameterBoundTarget) target;
+        out.writeU1(boundTarget.typeParameterIndex());
+        out.writeU1(boundTarget.boundIndex());
       }
     }
   }
+
+  private AnnotationWriter() {}
 }

@@ -16,17 +16,9 @@
 
 package com.google.turbine.bytecode;
 
-import com.google.common.io.ByteArrayDataOutput;
-import com.google.common.io.ByteStreams;
-import com.google.turbine.bytecode.Attribute.Annotations;
-import com.google.turbine.bytecode.Attribute.ConstantValue;
-import com.google.turbine.bytecode.Attribute.ExceptionsAttribute;
-import com.google.turbine.bytecode.Attribute.InnerClasses;
-import com.google.turbine.bytecode.Attribute.MethodParameters;
-import com.google.turbine.bytecode.Attribute.Signature;
-import com.google.turbine.bytecode.Attribute.TurbineTransitiveJar;
-import com.google.turbine.bytecode.Attribute.TypeAnnotations;
+import com.google.common.collect.ImmutableList;
 import com.google.turbine.bytecode.ClassFile.AnnotationInfo;
+import com.google.turbine.bytecode.ClassFile.AnnotationInfo.ElementValue;
 import com.google.turbine.bytecode.ClassFile.MethodInfo.ParameterInfo;
 import com.google.turbine.bytecode.ClassFile.ModuleInfo;
 import com.google.turbine.bytecode.ClassFile.ModuleInfo.ExportInfo;
@@ -34,260 +26,439 @@ import com.google.turbine.bytecode.ClassFile.ModuleInfo.OpenInfo;
 import com.google.turbine.bytecode.ClassFile.ModuleInfo.ProvideInfo;
 import com.google.turbine.bytecode.ClassFile.ModuleInfo.RequireInfo;
 import com.google.turbine.bytecode.ClassFile.ModuleInfo.UseInfo;
+import com.google.turbine.bytecode.ClassFile.RecordInfo;
+import com.google.turbine.bytecode.ClassFile.RecordInfo.RecordComponentInfo;
 import com.google.turbine.bytecode.ClassFile.TypeAnnotationInfo;
 import com.google.turbine.model.Const;
+import com.google.turbine.model.Const.Value;
 import java.util.List;
 
-/// Writes [Attribute]s to bytecode.
-public class AttributeWriter {
+/// Writes JVMS §4.7 class, field, and method attributes directly to a [ByteWriter].
+final class AttributeWriter {
 
-  private final ConstantPool pool;
-
-  public AttributeWriter(ConstantPool pool) {
-    this.pool = pool;
-  }
-
-  /// Writes a single attribute.
-  public void write(ByteArrayDataOutput output, Attribute attribute) {
-    switch (attribute.kind()) {
-      case SIGNATURE -> writeSignatureAttribute(output, (Signature) attribute);
-      case EXCEPTIONS -> writeExceptionsAttribute(output, (ExceptionsAttribute) attribute);
-      case INNER_CLASSES -> writeInnerClasses(output, (InnerClasses) attribute);
-      case CONSTANT_VALUE -> writeConstantValue(output, (ConstantValue) attribute);
-      case RUNTIME_VISIBLE_ANNOTATIONS, RUNTIME_INVISIBLE_ANNOTATIONS ->
-          writeAnnotation(output, (Attribute.Annotations) attribute);
-      case ANNOTATION_DEFAULT ->
-          writeAnnotationDefault(output, (Attribute.AnnotationDefault) attribute);
-      case RUNTIME_VISIBLE_PARAMETER_ANNOTATIONS, RUNTIME_INVISIBLE_PARAMETER_ANNOTATIONS ->
-          writeParameterAnnotations(output, (Attribute.ParameterAnnotations) attribute);
-      case DEPRECATED -> writeDeprecated(output, attribute);
-      case RUNTIME_INVISIBLE_TYPE_ANNOTATIONS, RUNTIME_VISIBLE_TYPE_ANNOTATIONS ->
-          writeTypeAnnotation(output, (Attribute.TypeAnnotations) attribute);
-      case METHOD_PARAMETERS ->
-          writeMethodParameters(output, (Attribute.MethodParameters) attribute);
-      case MODULE -> writeModule(output, (Attribute.Module) attribute);
-      case NEST_HOST -> writeNestHost(output, (Attribute.NestHost) attribute);
-      case NEST_MEMBERS -> writeNestMembers(output, (Attribute.NestMembers) attribute);
-      case RECORD -> writeRecord(output, (Attribute.Record) attribute);
-      case PERMITTED_SUBCLASSES ->
-          writePermittedSubclasses(output, (Attribute.PermittedSubclasses) attribute);
-      case TURBINE_TRANSITIVE_JAR ->
-          writeTurbineTransitiveJar(output, (Attribute.TurbineTransitiveJar) attribute);
+  static void writeFieldAttributes(ConstantPool pool, ByteWriter out, ClassFile.FieldInfo field) {
+    int countPos = out.reserve(2);
+    int count = 0;
+    String signature = field.signature();
+    if (signature != null) {
+      writeSignature(pool, out, signature);
+      count++;
     }
-  }
-
-  private void writeInnerClasses(ByteArrayDataOutput output, InnerClasses attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    output.writeInt(attribute.inners.size() * 8 + 2);
-    output.writeShort(attribute.inners.size());
-    for (ClassFile.InnerClass inner : attribute.inners) {
-      output.writeShort(pool.classInfo(inner.innerClass()));
-      output.writeShort(pool.classInfo(inner.outerClass()));
-      output.writeShort(pool.utf8(inner.innerName()));
-      output.writeShort(inner.access());
+    Value value = field.value();
+    if (value != null) {
+      writeConstantValue(pool, out, value);
+      count++;
     }
+    count += writeAnnotations(pool, out, field.annotations());
+    count += writeTypeAnnotations(pool, out, field.typeAnnotations());
+    out.putU2(countPos, count);
   }
 
-  private void writeExceptionsAttribute(ByteArrayDataOutput output, ExceptionsAttribute attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    output.writeInt(2 + attribute.exceptions.size() * 2);
-    output.writeShort(attribute.exceptions.size());
-    for (String exception : attribute.exceptions) {
-      output.writeShort(pool.classInfo(exception));
+  static void writeMethodAttributes(
+      ConstantPool pool, ByteWriter out, ClassFile.MethodInfo method) {
+    int countPos = out.reserve(2);
+    int count = 0;
+    count += writeAnnotations(pool, out, method.annotations());
+    count += writeTypeAnnotations(pool, out, method.typeAnnotations());
+    String signature = method.signature();
+    if (signature != null) {
+      writeSignature(pool, out, signature);
+      count++;
     }
+    count += writeParameterAnnotations(pool, out, method.parameterAnnotations());
+    List<String> exceptions = method.exceptions();
+    if (!exceptions.isEmpty()) {
+      writeClassList(pool, out, "Exceptions", exceptions);
+      count++;
+    }
+    ElementValue defaultValue = method.defaultValue();
+    if (defaultValue != null) {
+      writeAnnotationDefault(pool, out, defaultValue);
+      count++;
+    }
+    ImmutableList<ParameterInfo> parameters = method.parameters();
+    if (!parameters.isEmpty()) {
+      writeMethodParameters(pool, out, parameters);
+      count++;
+    }
+    out.putU2(countPos, count);
   }
 
-  private void writeSignatureAttribute(ByteArrayDataOutput output, Signature attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    output.writeInt(2);
-    output.writeShort(pool.utf8(attribute.signature));
+  static void writeClassAttributes(ConstantPool pool, ByteWriter out, ClassFile classfile) {
+    int countPos = out.reserve(2);
+    int count = 0;
+    List<ClassFile.InnerClass> inners = classfile.innerClasses();
+    if (!inners.isEmpty()) {
+      writeInnerClasses(pool, out, inners);
+      count++;
+    }
+    count += writeAnnotations(pool, out, classfile.annotations());
+    count += writeTypeAnnotations(pool, out, classfile.typeAnnotations());
+    String signature = classfile.signature();
+    if (signature != null) {
+      writeSignature(pool, out, signature);
+      count++;
+    }
+    ModuleInfo module = classfile.module();
+    if (module != null) {
+      writeModule(pool, out, module);
+      count++;
+    }
+    String nestHost = classfile.nestHost();
+    if (nestHost != null) {
+      out.writeU2(pool.utf8("NestHost"));
+      out.writeU4(2);
+      out.writeU2(pool.classInfo(nestHost));
+      count++;
+    }
+    ImmutableList<String> nestMembers = classfile.nestMembers();
+    if (!nestMembers.isEmpty()) {
+      writeClassList(pool, out, "NestMembers", nestMembers);
+      count++;
+    }
+    RecordInfo record = classfile.record();
+    if (record != null) {
+      writeRecord(pool, out, record);
+      count++;
+    }
+    List<String> permits = classfile.permits();
+    if (!permits.isEmpty()) {
+      writeClassList(pool, out, "PermittedSubclasses", permits);
+      count++;
+    }
+    String transitiveJar = classfile.transitiveJar();
+    if (transitiveJar != null) {
+      out.writeU2(pool.utf8("TurbineTransitiveJar"));
+      out.writeU4(2);
+      out.writeU2(pool.utf8(transitiveJar));
+      count++;
+    }
+    out.putU2(countPos, count);
   }
 
-  public void writeConstantValue(ByteArrayDataOutput output, ConstantValue attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    output.writeInt(2);
-    Const.Value value = attribute.value;
+  private static void writeSignature(ConstantPool pool, ByteWriter out, String signature) {
+    out.writeU2(pool.utf8("Signature"));
+    out.writeU4(2);
+    out.writeU2(pool.utf8(signature));
+  }
+
+  private static void writeConstantValue(ConstantPool pool, ByteWriter out, Value value) {
+    out.writeU2(pool.utf8("ConstantValue"));
+    out.writeU4(2);
     switch (value.constantTypeKind()) {
-      case INT -> output.writeShort(pool.integer(((Const.IntValue) value).value()));
-      case CHAR -> output.writeShort(pool.integer(((Const.CharValue) value).value()));
-      case SHORT -> output.writeShort(pool.integer(((Const.ShortValue) value).value()));
-      case BYTE -> output.writeShort(pool.integer(((Const.ByteValue) value).value()));
-      case LONG -> output.writeShort(pool.longInfo(((Const.LongValue) value).value()));
-      case DOUBLE -> output.writeShort(pool.doubleInfo(((Const.DoubleValue) value).value()));
-      case FLOAT -> output.writeShort(pool.floatInfo(((Const.FloatValue) value).value()));
-      case BOOLEAN -> output.writeShort(pool.integer(((Const.BooleanValue) value).value() ? 1 : 0));
-      case STRING -> output.writeShort(pool.string(((Const.StringValue) value).value()));
+      case INT -> out.writeU2(pool.integer(((Const.IntValue) value).value()));
+      case CHAR -> out.writeU2(pool.integer(((Const.CharValue) value).value()));
+      case SHORT -> out.writeU2(pool.integer(((Const.ShortValue) value).value()));
+      case BYTE -> out.writeU2(pool.integer(((Const.ByteValue) value).value()));
+      case LONG -> out.writeU2(pool.longInfo(((Const.LongValue) value).value()));
+      case DOUBLE -> out.writeU2(pool.doubleInfo(((Const.DoubleValue) value).value()));
+      case FLOAT -> out.writeU2(pool.floatInfo(((Const.FloatValue) value).value()));
+      case BOOLEAN -> out.writeU2(pool.integer(((Const.BooleanValue) value).value() ? 1 : 0));
+      case STRING -> out.writeU2(pool.string(((Const.StringValue) value).value()));
       case NULL -> throw new AssertionError(value.constantTypeKind());
     }
   }
 
-  public void writeAnnotation(ByteArrayDataOutput output, Annotations attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    ByteArrayDataOutput tmp = ByteStreams.newDataOutput();
-    tmp.writeShort(attribute.annotations().size());
-    for (AnnotationInfo annotation : attribute.annotations()) {
-      new AnnotationWriter(pool, tmp).writeAnnotation(annotation);
+  private static void writeInnerClasses(
+      ConstantPool pool, ByteWriter out, List<ClassFile.InnerClass> inners) {
+    int n = inners.size();
+    out.writeU2(pool.utf8("InnerClasses"));
+    out.writeU4(n * 8 + 2);
+    out.writeU2(n);
+    for (int i = 0; i < n; i++) {
+      ClassFile.InnerClass inner = inners.get(i);
+      out.writeU2(pool.classInfo(inner.innerClass()));
+      out.writeU2(pool.classInfo(inner.outerClass()));
+      out.writeU2(pool.utf8(inner.innerName()));
+      out.writeU2(inner.access());
     }
-    byte[] data = tmp.toByteArray();
-    output.writeInt(data.length);
-    output.write(data);
   }
 
-  public void writeAnnotationDefault(
-      ByteArrayDataOutput output, Attribute.AnnotationDefault attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    ByteArrayDataOutput tmp = ByteStreams.newDataOutput();
-    new AnnotationWriter(pool, tmp).writeElementValue(attribute.value());
-    byte[] data = tmp.toByteArray();
-    output.writeInt(data.length);
-    output.write(data);
+  private static void writeClassList(
+      ConstantPool pool, ByteWriter out, String name, List<String> classes) {
+    int n = classes.size();
+    out.writeU2(pool.utf8(name));
+    out.writeU4(2 + n * 2);
+    out.writeU2(n);
+    for (int i = 0; i < n; i++) {
+      out.writeU2(pool.classInfo(classes.get(i)));
+    }
   }
 
-  public void writeParameterAnnotations(
-      ByteArrayDataOutput output, Attribute.ParameterAnnotations attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    ByteArrayDataOutput tmp = ByteStreams.newDataOutput();
-    tmp.writeByte(attribute.annotations().size());
-    for (List<AnnotationInfo> parameterAnnotations : attribute.annotations()) {
-      tmp.writeShort(parameterAnnotations.size());
-      for (AnnotationInfo annotation : parameterAnnotations) {
-        new AnnotationWriter(pool, tmp).writeAnnotation(annotation);
+  private static void writeMethodParameters(
+      ConstantPool pool, ByteWriter out, ImmutableList<ParameterInfo> parameters) {
+    int n = parameters.size();
+    out.writeU2(pool.utf8("MethodParameters"));
+    out.writeU4(n * 4 + 1);
+    out.writeU1(n);
+    for (int i = 0; i < n; i++) {
+      ParameterInfo parameter = parameters.get(i);
+      String name = parameter.name();
+      out.writeU2(name != null ? pool.utf8(name) : 0);
+      out.writeU2(parameter.access());
+    }
+  }
+
+  private static int writeAnnotations(
+      ConstantPool pool, ByteWriter out, List<AnnotationInfo> annotations) {
+    int n = annotations.size();
+    if (n == 0) {
+      return 0;
+    }
+    int count = 0;
+    int visible = 0;
+    int invisible = 0;
+    for (int i = 0; i < n; i++) {
+      AnnotationInfo annotation = annotations.get(i);
+      if (annotation.typeName().equals("Ljava/lang/Deprecated;")) {
+        out.writeU2(pool.utf8("Deprecated"));
+        out.writeU4(0);
+        count++;
+      }
+      if (annotation.isRuntimeVisible()) {
+        visible++;
+      } else {
+        invisible++;
       }
     }
-    byte[] data = tmp.toByteArray();
-    output.writeInt(data.length);
-    output.write(data);
-  }
-
-  private void writeDeprecated(ByteArrayDataOutput output, Attribute attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    output.writeInt(0);
-  }
-
-  private void writeTypeAnnotation(ByteArrayDataOutput output, TypeAnnotations attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    ByteArrayDataOutput tmp = ByteStreams.newDataOutput();
-    tmp.writeShort(attribute.annotations().size());
-    for (TypeAnnotationInfo annotation : attribute.annotations()) {
-      new AnnotationWriter(pool, tmp).writeTypeAnnotation(annotation);
+    if (visible > 0) {
+      writeAnnotationsAttribute(pool, out, "RuntimeVisibleAnnotations", annotations, visible, true);
+      count++;
     }
-    byte[] data = tmp.toByteArray();
-    output.writeInt(data.length);
-    output.write(data);
+    if (invisible > 0) {
+      writeAnnotationsAttribute(
+          pool, out, "RuntimeInvisibleAnnotations", annotations, invisible, false);
+      count++;
+    }
+    return count;
   }
 
-  private void writeMethodParameters(ByteArrayDataOutput output, MethodParameters attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    output.writeInt(attribute.parameters().size() * 4 + 1);
-    output.writeByte(attribute.parameters().size());
-    for (ParameterInfo parameter : attribute.parameters()) {
-      output.writeShort(parameter.name() != null ? pool.utf8(parameter.name()) : 0);
-      output.writeShort(parameter.access());
+  private static void writeAnnotationsAttribute(
+      ConstantPool pool,
+      ByteWriter out,
+      String name,
+      List<AnnotationInfo> annotations,
+      int count,
+      boolean runtimeVisible) {
+    out.writeU2(pool.utf8(name));
+    int lengthPos = out.beginLength();
+    out.writeU2(count);
+    for (int i = 0, n = annotations.size(); i < n; i++) {
+      AnnotationInfo annotation = annotations.get(i);
+      if (annotation.isRuntimeVisible() == runtimeVisible) {
+        AnnotationWriter.writeAnnotation(pool, out, annotation);
+      }
     }
+    out.endLength(lengthPos);
   }
 
-  private void writeModule(ByteArrayDataOutput output, Attribute.Module attribute) {
-    ModuleInfo module = attribute.module();
+  private static int writeTypeAnnotations(
+      ConstantPool pool, ByteWriter out, List<TypeAnnotationInfo> annotations) {
+    int n = annotations.size();
+    if (n == 0) {
+      return 0;
+    }
+    int visible = 0;
+    int invisible = 0;
+    for (int i = 0; i < n; i++) {
+      if (annotations.get(i).anno().isRuntimeVisible()) {
+        visible++;
+      } else {
+        invisible++;
+      }
+    }
+    int count = 0;
+    if (visible > 0) {
+      writeTypeAnnotationsAttribute(
+          pool, out, "RuntimeVisibleTypeAnnotations", annotations, visible, true);
+      count++;
+    }
+    if (invisible > 0) {
+      writeTypeAnnotationsAttribute(
+          pool, out, "RuntimeInvisibleTypeAnnotations", annotations, invisible, false);
+      count++;
+    }
+    return count;
+  }
 
-    ByteArrayDataOutput tmp = ByteStreams.newDataOutput();
+  private static void writeTypeAnnotationsAttribute(
+      ConstantPool pool,
+      ByteWriter out,
+      String name,
+      List<TypeAnnotationInfo> annotations,
+      int count,
+      boolean runtimeVisible) {
+    out.writeU2(pool.utf8(name));
+    int lengthPos = out.beginLength();
+    out.writeU2(count);
+    for (int i = 0, n = annotations.size(); i < n; i++) {
+      TypeAnnotationInfo annotation = annotations.get(i);
+      if (annotation.anno().isRuntimeVisible() == runtimeVisible) {
+        AnnotationWriter.writeTypeAnnotation(pool, out, annotation);
+      }
+    }
+    out.endLength(lengthPos);
+  }
 
-    tmp.writeShort(pool.moduleInfo(module.name()));
-    tmp.writeShort(module.flags());
-    tmp.writeShort(module.version() != null ? pool.utf8(module.version()) : 0);
+  private static int writeParameterAnnotations(
+      ConstantPool pool,
+      ByteWriter out,
+      ImmutableList<ImmutableList<AnnotationInfo>> paramAnnotations) {
+    int numParams = paramAnnotations.size();
+    if (numParams == 0) {
+      return 0;
+    }
+    boolean hasVisible = false;
+    boolean hasInvisible = false;
+    for (int i = 0; i < numParams; i++) {
+      ImmutableList<AnnotationInfo> parameterAnnotations = paramAnnotations.get(i);
+      for (int j = 0, m = parameterAnnotations.size(); j < m; j++) {
+        if (parameterAnnotations.get(j).isRuntimeVisible()) {
+          hasVisible = true;
+        } else {
+          hasInvisible = true;
+        }
+      }
+    }
+    int count = 0;
+    if (hasVisible) {
+      writeParameterAnnotationsAttribute(
+          pool, out, "RuntimeVisibleParameterAnnotations", paramAnnotations, true);
+      count++;
+    }
+    if (hasInvisible) {
+      writeParameterAnnotationsAttribute(
+          pool, out, "RuntimeInvisibleParameterAnnotations", paramAnnotations, false);
+      count++;
+    }
+    return count;
+  }
 
-    tmp.writeShort(module.requires().size());
-    for (RequireInfo require : module.requires()) {
-      tmp.writeShort(pool.moduleInfo(require.moduleName()));
-      tmp.writeShort(require.flags());
-      tmp.writeShort(require.version() != null ? pool.utf8(require.version()) : 0);
+  private static void writeParameterAnnotationsAttribute(
+      ConstantPool pool,
+      ByteWriter out,
+      String name,
+      ImmutableList<ImmutableList<AnnotationInfo>> paramAnnotations,
+      boolean runtimeVisible) {
+    int numParams = paramAnnotations.size();
+    out.writeU2(pool.utf8(name));
+    int lengthPos = out.beginLength();
+    out.writeU1(numParams);
+    for (int i = 0; i < numParams; i++) {
+      ImmutableList<AnnotationInfo> parameterAnnotations = paramAnnotations.get(i);
+      int countPos = out.reserve(2);
+      int count = 0;
+      for (int j = 0, m = parameterAnnotations.size(); j < m; j++) {
+        AnnotationInfo annotation = parameterAnnotations.get(j);
+        if (annotation.isRuntimeVisible() == runtimeVisible) {
+          AnnotationWriter.writeAnnotation(pool, out, annotation);
+          count++;
+        }
+      }
+      out.putU2(countPos, count);
+    }
+    out.endLength(lengthPos);
+  }
+
+  private static void writeAnnotationDefault(
+      ConstantPool pool, ByteWriter out, ElementValue value) {
+    out.writeU2(pool.utf8("AnnotationDefault"));
+    int lengthPos = out.beginLength();
+    AnnotationWriter.writeElementValue(pool, out, value);
+    out.endLength(lengthPos);
+  }
+
+  private static void writeModule(ConstantPool pool, ByteWriter out, ModuleInfo module) {
+    // Backpatch the attribute name after writing the module body to preserve the constant pool
+    // insertion order of the previous temporary-buffer implementation.
+    int namePos = out.reserve(2);
+    int lengthPos = out.beginLength();
+
+    out.writeU2(pool.moduleInfo(module.name()));
+    out.writeU2(module.flags());
+    String version = module.version();
+    out.writeU2(version != null ? pool.utf8(version) : 0);
+
+    ImmutableList<RequireInfo> requires = module.requires();
+    out.writeU2(requires.size());
+    for (int i = 0, n = requires.size(); i < n; i++) {
+      RequireInfo require = requires.get(i);
+      out.writeU2(pool.moduleInfo(require.moduleName()));
+      out.writeU2(require.flags());
+      String requireVersion = require.version();
+      out.writeU2(requireVersion != null ? pool.utf8(requireVersion) : 0);
     }
 
-    tmp.writeShort(module.exports().size());
-    for (ExportInfo export : module.exports()) {
-      tmp.writeShort(pool.packageInfo(export.moduleName()));
-      tmp.writeShort(export.flags());
-      tmp.writeShort(export.modules().size());
-      for (String exportedModule : export.modules()) {
-        tmp.writeShort(pool.moduleInfo(exportedModule));
+    ImmutableList<ExportInfo> exports = module.exports();
+    out.writeU2(exports.size());
+    for (int i = 0, n = exports.size(); i < n; i++) {
+      ExportInfo export = exports.get(i);
+      out.writeU2(pool.packageInfo(export.moduleName()));
+      out.writeU2(export.flags());
+      ImmutableList<String> modules = export.modules();
+      out.writeU2(modules.size());
+      for (int j = 0, m = modules.size(); j < m; j++) {
+        out.writeU2(pool.moduleInfo(modules.get(j)));
       }
     }
 
-    tmp.writeShort(module.opens().size());
-    for (OpenInfo opens : module.opens()) {
-      tmp.writeShort(pool.packageInfo(opens.moduleName()));
-      tmp.writeShort(opens.flags());
-      tmp.writeShort(opens.modules().size());
-      for (String openModule : opens.modules()) {
-        tmp.writeShort(pool.moduleInfo(openModule));
+    ImmutableList<OpenInfo> opens = module.opens();
+    out.writeU2(opens.size());
+    for (int i = 0, n = opens.size(); i < n; i++) {
+      OpenInfo open = opens.get(i);
+      out.writeU2(pool.packageInfo(open.moduleName()));
+      out.writeU2(open.flags());
+      ImmutableList<String> modules = open.modules();
+      out.writeU2(modules.size());
+      for (int j = 0, m = modules.size(); j < m; j++) {
+        out.writeU2(pool.moduleInfo(modules.get(j)));
       }
     }
 
-    tmp.writeShort(module.uses().size());
-    for (UseInfo use : module.uses()) {
-      tmp.writeShort(pool.classInfo(use.descriptor()));
+    ImmutableList<UseInfo> uses = module.uses();
+    out.writeU2(uses.size());
+    for (int i = 0, n = uses.size(); i < n; i++) {
+      out.writeU2(pool.classInfo(uses.get(i).descriptor()));
     }
 
-    tmp.writeShort(module.provides().size());
-    for (ProvideInfo provide : module.provides()) {
-      tmp.writeShort(pool.classInfo(provide.descriptor()));
-      tmp.writeShort(provide.implDescriptors().size());
-      for (String impl : provide.implDescriptors()) {
-        tmp.writeShort(pool.classInfo(impl));
+    ImmutableList<ProvideInfo> provides = module.provides();
+    out.writeU2(provides.size());
+    for (int i = 0, n = provides.size(); i < n; i++) {
+      ProvideInfo provide = provides.get(i);
+      out.writeU2(pool.classInfo(provide.descriptor()));
+      ImmutableList<String> impls = provide.implDescriptors();
+      out.writeU2(impls.size());
+      for (int j = 0, m = impls.size(); j < m; j++) {
+        out.writeU2(pool.classInfo(impls.get(j)));
       }
     }
 
-    byte[] data = tmp.toByteArray();
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    output.writeInt(data.length);
-    output.write(data);
+    out.putU2(namePos, pool.utf8("Module"));
+    out.endLength(lengthPos);
   }
 
-  private void writeNestHost(ByteArrayDataOutput output, Attribute.NestHost attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    output.writeInt(2);
-    output.writeShort(pool.classInfo(attribute.hostClass()));
-  }
-
-  private void writeNestMembers(ByteArrayDataOutput output, Attribute.NestMembers attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    output.writeInt(2 + attribute.classes().size() * 2);
-    output.writeShort(attribute.classes().size());
-    for (String classes : attribute.classes()) {
-      output.writeShort(pool.classInfo(classes));
-    }
-  }
-
-  private void writeRecord(ByteArrayDataOutput output, Attribute.Record attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    ByteArrayDataOutput tmp = ByteStreams.newDataOutput();
-    tmp.writeShort(attribute.components().size());
-    for (Attribute.Record.Component c : attribute.components()) {
-      tmp.writeShort(pool.utf8(c.name()));
-      tmp.writeShort(pool.utf8(c.descriptor()));
-      tmp.writeShort(c.attributes().size());
-      for (Attribute a : c.attributes()) {
-        write(tmp, a);
+  private static void writeRecord(ConstantPool pool, ByteWriter out, RecordInfo record) {
+    out.writeU2(pool.utf8("Record"));
+    int lengthPos = out.beginLength();
+    ImmutableList<RecordComponentInfo> components = record.recordComponents();
+    out.writeU2(components.size());
+    for (int i = 0, n = components.size(); i < n; i++) {
+      RecordComponentInfo component = components.get(i);
+      out.writeU2(pool.utf8(component.name()));
+      out.writeU2(pool.utf8(component.descriptor()));
+      int countPos = out.reserve(2);
+      int count = 0;
+      String signature = component.signature();
+      if (signature != null) {
+        writeSignature(pool, out, signature);
+        count++;
       }
+      count += writeAnnotations(pool, out, component.annotations());
+      count += writeTypeAnnotations(pool, out, component.typeAnnotations());
+      out.putU2(countPos, count);
     }
-    byte[] data = tmp.toByteArray();
-    output.writeInt(data.length);
-    output.write(data);
+    out.endLength(lengthPos);
   }
 
-  private void writePermittedSubclasses(
-      ByteArrayDataOutput output, Attribute.PermittedSubclasses attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    output.writeInt(2 + attribute.permits.size() * 2);
-    output.writeShort(attribute.permits.size());
-    for (String permits : attribute.permits) {
-      output.writeShort(pool.classInfo(permits));
-    }
-  }
-
-  private void writeTurbineTransitiveJar(
-      ByteArrayDataOutput output, TurbineTransitiveJar attribute) {
-    output.writeShort(pool.utf8(attribute.kind().signature()));
-    output.writeInt(2);
-    output.writeShort(pool.utf8(attribute.transitiveJar));
-  }
+  private AttributeWriter() {}
 }
