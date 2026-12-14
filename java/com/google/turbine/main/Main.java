@@ -230,7 +230,7 @@ public final class Main {
       if (options.outputDeps().isPresent()) {
         DepsProto.Dependencies deps =
             Dependencies.collectDeps(
-                options.targetLabel(), bootclasspath, bound, lowered.symbols());
+                executor, options.targetLabel(), bootclasspath, bound, lowered.symbols());
         Path path = Path.of(options.outputDeps().get());
         /*
          * TODO: cpovirk - Consider checking outputDeps for validity earlier so that anyone who

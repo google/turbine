@@ -34,6 +34,7 @@ import com.google.turbine.binder.env.Env;
 import com.google.turbine.binder.env.SimpleEnv;
 import com.google.turbine.binder.sym.ClassSymbol;
 import com.google.turbine.model.Const;
+import com.google.turbine.parallel.TurbineExecutor;
 import com.google.turbine.proto.DepsProto;
 import com.google.turbine.type.AnnoInfo;
 import com.google.turbine.type.Type;
@@ -44,9 +45,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -54,12 +57,13 @@ import java.util.Set;
 public final class Dependencies {
   /// Creates a jdeps proto for the current compilation.
   public static DepsProto.Dependencies collectDeps(
+      TurbineExecutor executor,
       Optional<String> targetLabel,
       ClassPath bootclasspath,
       BindingResult bound,
       Set<ClassSymbol> lowered) {
     DepsProto.Dependencies.Builder deps = DepsProto.Dependencies.newBuilder();
-    Set<ClassSymbol> closure = superTypeClosure(bound, lowered);
+    Set<ClassSymbol> closure = superTypeClosure(executor, bound, lowered);
     addPackageInfos(closure, bound);
     Set<String> jars = new LinkedHashSet<>();
     for (ClassSymbol sym : closure) {
@@ -68,12 +72,11 @@ public final class Dependencies {
         // the symbol wasn't loaded from the classpath
         continue;
       }
-      String jarFile = info.jarFile();
       if (bootclasspath.env().get(sym) != null) {
         // bootclasspath deps are not tracked
         continue;
       }
-      jars.add(jarFile);
+      jars.add(info.jarFile());
     }
     for (String jarFile : jars) {
       deps.addDependency(
@@ -90,40 +93,80 @@ public final class Dependencies {
     return deps.build();
   }
 
-  private static Set<ClassSymbol> superTypeClosure(BindingResult bound, Set<ClassSymbol> lowered) {
+  // annotationEnds[i] is the exclusive end in annotations of infos.get(i)'s annotation symbols.
+  @SuppressWarnings("ArrayRecordComponent")
+  private record ChunkResult(
+      List<TypeBoundClass> infos, List<ClassSymbol> annotations, int[] annotationEnds) {}
+
+  private static Set<ClassSymbol> superTypeClosure(
+      TurbineExecutor executor, BindingResult bound, Set<ClassSymbol> lowered) {
     Env<ClassSymbol, TypeBoundClass> env =
         CompoundEnv.<ClassSymbol, TypeBoundClass>of(new SimpleEnv<>(bound.units()))
             .append(bound.classPathEnv());
+    // Scan annotations and warm lazy BytecodeBoundClass supertype chains in parallel, then merge
+    // sequentially in lowered order against a single closure set. The merge must stay sequential
+    // because addSuperTypes prunes on closure membership (including symbols added by annotations),
+    // so output order and reachability would otherwise depend on chunking or CPU count.
+    ImmutableList<ChunkResult> chunks =
+        executor.mapChunks(
+            ImmutableList.copyOf(lowered),
+            chunk -> {
+              List<TypeBoundClass> infos = new ArrayList<>(chunk.size());
+              List<ClassSymbol> annotations = new ArrayList<>();
+              int[] annotationEnds = new int[chunk.size()];
+              Set<ClassSymbol> warmed = new HashSet<>();
+              for (int i = 0; i < chunk.size(); i++) {
+                TypeBoundClass info = env.getNonNull(chunk.get(i));
+                infos.add(info);
+                if (info instanceof BytecodeBoundClass bytecode) {
+                  bytecode.collectAnnotationSymbols(annotations);
+                } else {
+                  addAnnotations(annotations, info.annotations());
+                  for (MethodInfo m : info.methods()) {
+                    addAnnotations(annotations, m.annotations());
+                  }
+                  for (FieldInfo f : info.fields()) {
+                    addAnnotations(annotations, f.annotations());
+                  }
+                }
+                annotationEnds[i] = annotations.size();
+                warmSuperTypes(warmed, lowered, env, info);
+              }
+              return new ChunkResult(infos, annotations, annotationEnds);
+            });
     Set<ClassSymbol> closure = new LinkedHashSet<>(lowered);
-    for (ClassSymbol sym : lowered) {
-      TypeBoundClass info = env.getNonNull(sym);
-      addAnnotations(closure, info.annotations());
-      for (MethodInfo method : info.methods()) {
-        addAnnotations(closure, method.annotations());
+    for (ChunkResult chunk : chunks) {
+      int start = 0;
+      List<TypeBoundClass> infos = chunk.infos();
+      List<ClassSymbol> annotations = chunk.annotations();
+      int[] annotationEnds = chunk.annotationEnds();
+      for (int i = 0; i < infos.size(); i++) {
+        int end = annotationEnds[i];
+        for (int j = start; j < end; j++) {
+          closure.add(annotations.get(j));
+        }
+        start = end;
+        addSuperTypes(closure, env, infos.get(i));
       }
-      for (FieldInfo field : info.fields()) {
-        addAnnotations(closure, field.annotations());
-      }
-      addSuperTypes(closure, env, info);
     }
     return closure;
   }
 
-  private static void addAnnotations(
-      Set<ClassSymbol> closure, ImmutableList<AnnoInfo> annotations) {
+  static void addAnnotations(Collection<ClassSymbol> closure, ImmutableList<AnnoInfo> annotations) {
     for (AnnoInfo annoInfo : annotations) {
       addAnnotation(closure, annoInfo);
     }
   }
 
-  private static void addAnnotation(Set<ClassSymbol> closure, AnnoInfo annoInfo) {
+  private static void addAnnotation(Collection<ClassSymbol> closure, AnnoInfo annoInfo) {
     closure.add(annoInfo.sym());
     for (Const c : annoInfo.values().values()) {
       addConst(closure, c);
     }
   }
 
-  private static void addConst(Set<ClassSymbol> closure, Const c) {
+  // Keep in sync with BytecodeBinder.collectElementValueSymbols.
+  private static void addConst(Collection<ClassSymbol> closure, Const c) {
     switch (c.kind()) {
       case ARRAY -> {
         for (Const e : ((Const.ArrayInitValue) c).elements()) {
@@ -139,6 +182,34 @@ public final class Dependencies {
       case ENUM_CONSTANT -> closure.add(((EnumConstantValue) c).sym().owner());
       case ANNOTATION -> addAnnotation(closure, ((TurbineAnnotationValue) c).info());
       case PRIMITIVE -> {}
+    }
+  }
+
+  private static void warmSuperTypes(
+      Set<ClassSymbol> warmed,
+      Set<ClassSymbol> lowered,
+      Env<ClassSymbol, TypeBoundClass> env,
+      ClassSymbol sym) {
+    if (!warmed.add(sym) || lowered.contains(sym)) {
+      return;
+    }
+    TypeBoundClass info = env.get(sym);
+    if (info == null) {
+      return;
+    }
+    warmSuperTypes(warmed, lowered, env, info);
+  }
+
+  private static void warmSuperTypes(
+      Set<ClassSymbol> warmed,
+      Set<ClassSymbol> lowered,
+      Env<ClassSymbol, TypeBoundClass> env,
+      TypeBoundClass info) {
+    if (info.superclass() != null) {
+      warmSuperTypes(warmed, lowered, env, info.superclass());
+    }
+    for (ClassSymbol i : info.interfaces()) {
+      warmSuperTypes(warmed, lowered, env, i);
     }
   }
 
@@ -165,15 +236,15 @@ public final class Dependencies {
   }
 
   static void addPackageInfos(Set<ClassSymbol> closure, BindingResult bound) {
-    Set<ClassSymbol> packages = new LinkedHashSet<>();
+    Set<String> packages = new LinkedHashSet<>();
     for (ClassSymbol sym : closure) {
       String packageName = sym.packageName();
-      if (packageName.isEmpty()) {
-        continue;
+      if (!packageName.isEmpty()) {
+        packages.add(packageName);
       }
-      packages.add(new ClassSymbol(packageName + "/package-info"));
     }
-    for (ClassSymbol pkg : packages) {
+    for (String packageName : packages) {
+      ClassSymbol pkg = new ClassSymbol(packageName + "/package-info");
       if (bound.classPathEnv().get(pkg) != null) {
         closure.add(pkg);
       }

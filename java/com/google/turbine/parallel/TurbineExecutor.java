@@ -53,11 +53,19 @@ public final class TurbineExecutor implements AutoCloseable {
     if (parallel) {
       // Limit parallelism to a maximum of 8 CPUs
       int parallelism = Math.clamp(Runtime.getRuntime().availableProcessors(), 1, 8);
-      return new TurbineExecutor(
-          listeningDecorator(newFixedThreadPool(parallelism)), parallelism, minThreshold);
+      return create(parallelism, minThreshold);
     } else {
       return direct();
     }
+  }
+
+  /// Creates an executor with `parallelism` worker threads, or [#direct()] if `parallelism <= 1`.
+  public static TurbineExecutor create(int parallelism, int minThreshold) {
+    if (parallelism <= 1) {
+      return direct();
+    }
+    return new TurbineExecutor(
+        listeningDecorator(newFixedThreadPool(parallelism)), parallelism, minThreshold);
   }
 
   /// Transforms chunks of the inputs in parallel, returning a collected ImmutableList of the

@@ -102,6 +102,9 @@ public class SourceTypeBoundClass implements TypeBoundClass {
 
   @Override
   public ImmutableList<ClassSymbol> interfaces() {
+    if (interfaceTypes.isEmpty()) {
+      return ImmutableList.of();
+    }
     ImmutableList.Builder<ClassSymbol> result = ImmutableList.builder();
     for (Type type : interfaceTypes) {
       if (type.tyKind() == TyKind.CLASS_TY) {

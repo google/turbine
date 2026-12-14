@@ -60,6 +60,7 @@ import com.google.turbine.type.Type;
 import com.google.turbine.type.Type.ClassTy;
 import com.google.turbine.type.Type.IntersectionTy;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -770,6 +771,23 @@ public class BytecodeBoundClass implements TypeBoundClass {
                   classFile().annotations(), makeScope(env, sym, ImmutableMap.of()));
     }
     return local;
+  }
+
+  /// Adds the class symbols referenced by declaration annotations on this class, its methods, and
+  /// its fields to `out`, without binding member signatures. Equivalent to walking
+  /// [#annotations()], [#methods()], and [#fields()] as `Dependencies` does for source classes.
+  public void collectAnnotationSymbols(Collection<ClassSymbol> out) {
+    ClassFile cf = classFile();
+    BytecodeBinder.collectAnnotationSymbols(cf.annotations(), out);
+    for (ClassFile.MethodInfo method : cf.methods()) {
+      if (method.name().equals("<clinit>")) { // mirror computeMethods()
+        continue;
+      }
+      BytecodeBinder.collectAnnotationSymbols(method.annotations(), out);
+    }
+    for (ClassFile.FieldInfo field : cf.fields()) {
+      BytecodeBinder.collectAnnotationSymbols(field.annotations(), out);
+    }
   }
 
   private static ImmutableList<TypeAnnotationInfo> typeAnnotationsForThrows(

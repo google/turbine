@@ -32,6 +32,7 @@ import com.google.turbine.bytecode.ClassFile;
 import com.google.turbine.bytecode.ClassFile.AnnotationInfo;
 import com.google.turbine.bytecode.ClassFile.AnnotationInfo.ElementValue;
 import com.google.turbine.bytecode.ClassFile.AnnotationInfo.ElementValue.ArrayValue;
+import com.google.turbine.bytecode.ClassFile.AnnotationInfo.ElementValue.ConstTurbineAnnotationValue;
 import com.google.turbine.bytecode.ClassFile.AnnotationInfo.ElementValue.ConstTurbineClassValue;
 import com.google.turbine.bytecode.ClassFile.AnnotationInfo.ElementValue.ConstValue;
 import com.google.turbine.bytecode.ClassFile.AnnotationInfo.ElementValue.EnumConstValue;
@@ -49,6 +50,7 @@ import com.google.turbine.type.AnnoInfo;
 import com.google.turbine.type.Type;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -250,19 +252,71 @@ public final class BytecodeBinder {
     ImmutableList.Builder<AnnoInfo> result = ImmutableList.builder();
     for (AnnotationInfo annotation : input) {
       TurbineAnnotationValue anno = bindAnnotationValue(annotation, scope);
-      if (!shouldSkip(anno)) {
+      if (!shouldSkip(anno.sym())) {
         result.add(anno.info());
       }
     }
     return result.build();
   }
 
-  private static boolean shouldSkip(TurbineAnnotationValue anno) {
-    // ct.sym contains fake annotations without corresponding class files.
-    return anno.sym().equals(ClassSymbol.PROFILE_ANNOTATION)
-        || anno.sym().equals(ClassSymbol.PROPRIETARY_ANNOTATION);
+  /// Collects the [ClassSymbol]s referenced by `annotations` (the annotation types and their
+  /// element values) into `out` directly from bytecode, without binding [AnnoInfo] values.
+  ///
+  /// Synthetic `ct.sym` annotations skipped by [#bindAnnotations] are excluded, matching the
+  /// symbols visited when walking bound annotations.
+  static void collectAnnotationSymbols(
+      List<AnnotationInfo> annotations, Collection<ClassSymbol> out) {
+    for (AnnotationInfo annotation : annotations) {
+      ClassSymbol sym = asClassSymbol(annotation.typeName());
+      if (shouldSkip(sym)) {
+        continue;
+      }
+      collectAnnotationSymbols(sym, annotation, out);
+    }
   }
 
+  /// Adds `sym` (the type of `annotation`) and any [ClassSymbol]s referenced by `annotation`'s
+  /// element values to `out`.
+  private static void collectAnnotationSymbols(
+      ClassSymbol sym, AnnotationInfo annotation, Collection<ClassSymbol> out) {
+    out.add(sym);
+    for (ElementValue value : annotation.elementValuePairs().values()) {
+      collectElementValueSymbols(value, out);
+    }
+  }
+
+  /// Recursively adds [ClassSymbol]s referenced by `value` to `out`: class literals (excluding
+  /// primitive, `void`, and array descriptors), enum constant types, nested annotations, and arrays
+  /// thereof.
+  private static void collectElementValueSymbols(ElementValue value, Collection<ClassSymbol> out) {
+    switch (value.kind()) {
+      case ARRAY -> {
+        for (ElementValue element : ((ArrayValue) value).elements()) {
+          collectElementValueSymbols(element, out);
+        }
+      }
+      case CLASS -> {
+        String className = ((ConstTurbineClassValue) value).className();
+        if (className.startsWith("L") && className.endsWith(";")) {
+          out.add(asClassSymbol(className));
+        }
+      }
+      case ENUM -> out.add(asClassSymbol(((EnumConstValue) value).typeName()));
+      case ANNOTATION -> {
+        AnnotationInfo nested = ((ConstTurbineAnnotationValue) value).annotation();
+        collectAnnotationSymbols(asClassSymbol(nested.typeName()), nested, out);
+      }
+      case CONST -> {}
+    }
+  }
+
+  /// Returns `true` if `sym` is a synthetic `ct.sym` annotation without a corresponding class file.
+  private static boolean shouldSkip(ClassSymbol sym) {
+    return sym.equals(ClassSymbol.PROFILE_ANNOTATION)
+        || sym.equals(ClassSymbol.PROPRIETARY_ANNOTATION);
+  }
+
+  /// Converts a JVM class field descriptor (e.g., `Ljava/lang/String;`) to a [ClassSymbol].
   private static ClassSymbol asClassSymbol(String s) {
     return new ClassSymbol(s.substring(1, s.length() - 1));
   }

@@ -26,7 +26,12 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import com.google.turbine.binder.Binder.BindingRequest;
 import com.google.turbine.binder.Binder.BindingResult;
+import com.google.turbine.binder.ClassPath;
 import com.google.turbine.binder.ClassPathBinder;
+import com.google.turbine.binder.bound.TypeBoundClass.FieldInfo;
+import com.google.turbine.binder.bound.TypeBoundClass.MethodInfo;
+import com.google.turbine.binder.bytecode.BytecodeBoundClass;
+import com.google.turbine.binder.sym.ClassSymbol;
 import com.google.turbine.diag.SourceFile;
 import com.google.turbine.lower.IntegrationTestSupport;
 import com.google.turbine.lower.Lower;
@@ -42,6 +47,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -101,25 +107,35 @@ public class DependenciesTest {
     }
 
     DepsProto.Dependencies run() throws IOException {
-      BindingResult bound =
-          bind(
-              BindingRequest.builder()
-                  .units(units.build())
-                  .classpath(ClassPathBinder.bindClasspath(TurbineExecutor.direct(), classpath))
-                  .bootclasspath(TestClassPaths.TURBINE_BOOTCLASSPATH)
-                  .build());
+      return run(TurbineExecutor.direct());
+    }
 
-      Lowered lowered =
-          Lower.lowerAll(
-              TurbineExecutor.direct(),
-              LowerOptions.createDefault(),
-              bound.units(),
-              bound.modules(),
-              bound.classPathEnv(),
-              /* trimOutput= */ false);
+    DepsProto.Dependencies run(TurbineExecutor executor) throws IOException {
+      try (ClassPath cp = ClassPathBinder.bindClasspath(executor, classpath)) {
+        BindingResult bound =
+            bind(
+                BindingRequest.builder()
+                    .units(units.build())
+                    .classpath(cp)
+                    .bootclasspath(TestClassPaths.TURBINE_BOOTCLASSPATH)
+                    .build());
 
-      return Dependencies.collectDeps(
-          Optional.of("//test"), TestClassPaths.TURBINE_BOOTCLASSPATH, bound, lowered.symbols());
+        Lowered lowered =
+            Lower.lowerAll(
+                executor,
+                LowerOptions.createDefault(),
+                bound.units(),
+                bound.modules(),
+                bound.classPathEnv(),
+                /* trimOutput= */ false);
+
+        return Dependencies.collectDeps(
+            executor,
+            Optional.of("//test"),
+            TestClassPaths.TURBINE_BOOTCLASSPATH,
+            bound,
+            lowered.symbols());
+      }
     }
   }
 
@@ -402,6 +418,333 @@ public class DependenciesTest {
     assertThat(depsMap(deps))
         .containsExactly(
             libA, DepsProto.Dependency.Kind.EXPLICIT, libB, DepsProto.Dependency.Kind.EXPLICIT);
+  }
+
+  @Test
+  public void classpathMemberAnnotations() throws Exception {
+    Path libEnum =
+        new LibraryBuilder()
+            .addSourceLines(
+                "e/E.java",
+                """
+                package e;
+                public enum E { V }
+                """)
+            .compileToJar("libe.jar");
+    Path libFieldTarget =
+        new LibraryBuilder()
+            .addSourceLines(
+                "f/F.java",
+                """
+                package f;
+                public class F {}
+                """)
+            .compileToJar("libf.jar");
+    Path libNestedTarget =
+        new LibraryBuilder()
+            .addSourceLines(
+                "n/N.java",
+                """
+                package n;
+                public class N {}
+                """)
+            .compileToJar("libn.jar");
+    Path libAnnos =
+        new LibraryBuilder()
+            .setClasspath(libEnum)
+            .addSourceLines(
+                "annos/Annos.java",
+                """
+                package annos;
+                import e.E;
+                import java.lang.annotation.Retention;
+                import static java.lang.annotation.RetentionPolicy.RUNTIME;
+                public class Annos {
+                  @Retention(RUNTIME)
+                  public @interface OnClass { E value(); }
+                  @Retention(RUNTIME)
+                  public @interface OnField { Class<?>[] value(); }
+                  @Retention(RUNTIME)
+                  public @interface Nested { Class<?> value(); }
+                  @Retention(RUNTIME)
+                  public @interface OnMethod { Nested[] value(); }
+                }
+                """)
+            .compileToJar("libannos.jar");
+    Path libBase =
+        new LibraryBuilder()
+            .setClasspath(libEnum, libFieldTarget, libNestedTarget, libAnnos)
+            .addSourceLines(
+                "base/Base.java",
+                """
+                package base;
+                import annos.Annos.Nested;
+                import annos.Annos.OnClass;
+                import annos.Annos.OnField;
+                import annos.Annos.OnMethod;
+                import e.E;
+                import f.F;
+                import n.N;
+                @OnClass(E.V)
+                public class Base {
+                  @OnField({F.class, int.class, String[].class})
+                  public int field;
+                  @OnMethod({@Nested(N.class)})
+                  public void method() {}
+                }
+                """)
+            .compileToJar("libbase.jar");
+
+    DepsProto.Dependencies deps =
+        new DepsBuilder()
+            .setClasspath(libEnum, libFieldTarget, libNestedTarget, libAnnos, libBase)
+            .addSourceLines(
+                "Test.java",
+                """
+                import base.Base;
+                class Test {
+                  Base b;
+                }
+                """)
+            .run();
+
+    assertThat(depsMap(deps))
+        .containsExactly(
+            libBase, DepsProto.Dependency.Kind.EXPLICIT,
+            libAnnos, DepsProto.Dependency.Kind.EXPLICIT,
+            libEnum, DepsProto.Dependency.Kind.EXPLICIT,
+            libFieldTarget, DepsProto.Dependency.Kind.EXPLICIT,
+            libNestedTarget, DepsProto.Dependency.Kind.EXPLICIT);
+  }
+
+  @Test
+  public void parallelMatchesSequential() throws Exception {
+    Path libA = libA();
+    Path libB = libB();
+    Path libSuper =
+        new LibraryBuilder()
+            .addSourceLines(
+                "s/Super.java",
+                """
+                package s;
+                public class Super {}
+                """)
+            .compileToJar("libsuper.jar");
+    Path libMid =
+        new LibraryBuilder()
+            .setClasspath(libSuper)
+            .addSourceLines(
+                "m/Mid.java",
+                """
+                package m;
+                import s.Super;
+                public class Mid extends Super {}
+                """)
+            .compileToJar("libmid.jar");
+
+    DepsBuilder builder = new DepsBuilder().setClasspath(libA, libB, libSuper, libMid);
+    for (int i = 0; i < 30; i++) {
+      var _ =
+          builder.addSourceLines(
+              "p/T" + i + ".java",
+              "package p;",
+              "import a.A;",
+              "import b.B;",
+              "import m.Mid;",
+              "@A(B.class)",
+              "public class T" + i + " extends Mid {}");
+    }
+
+    DepsProto.Dependencies sequential = builder.run(TurbineExecutor.direct());
+    DepsProto.Dependencies parallel;
+    try (TurbineExecutor executor =
+        TurbineExecutor.create(/* parallelism= */ 4, /* minThreshold= */ 2)) {
+      parallel = builder.run(executor);
+    }
+
+    assertThat(parallel).isEqualTo(sequential);
+    assertThat(depsMap(parallel))
+        .containsExactly(
+            libA, DepsProto.Dependency.Kind.EXPLICIT,
+            libB, DepsProto.Dependency.Kind.EXPLICIT,
+            libMid, DepsProto.Dependency.Kind.EXPLICIT,
+            libSuper, DepsProto.Dependency.Kind.EXPLICIT);
+  }
+
+  @Test
+  public void parallelMatchesSequential_annotationSymbolAlsoSupertypeAcrossChunks()
+      throws Exception {
+    Path libQ =
+        new LibraryBuilder()
+            .addSourceLines(
+                "q/Q.java",
+                """
+                package q;
+                public class Q {}
+                """)
+            .compileToJar("libq.jar");
+    Path libZ =
+        new LibraryBuilder()
+            .setClasspath(libQ)
+            .addSourceLines(
+                "z/Z.java",
+                """
+                package z;
+                import q.Q;
+                public class Z extends Q {}
+                """)
+            .compileToJar("libz.jar");
+    Path libAnno =
+        new LibraryBuilder()
+            .addSourceLines(
+                "an/Anno.java",
+                """
+                package an;
+                import java.lang.annotation.Retention;
+                import java.lang.annotation.RetentionPolicy;
+                @Retention(RetentionPolicy.RUNTIME)
+                public @interface Anno {
+                  Class<?> value();
+                }
+                """)
+            .compileToJar("libanno.jar");
+    Path libX =
+        new LibraryBuilder()
+            .setClasspath(libAnno, libZ)
+            .addSourceLines(
+                "x/X.java",
+                """
+                package x;
+                import an.Anno;
+                import z.Z;
+                @Anno(Z.class)
+                public class X {}
+                """)
+            .compileToJar("libx.jar");
+    Path libW =
+        new LibraryBuilder()
+            .setClasspath(libZ, libQ)
+            .addSourceLines(
+                "w/W.java",
+                """
+                package w;
+                import z.Z;
+                public class W extends Z {}
+                """)
+            .compileToJar("libw.jar");
+
+    DepsBuilder builder =
+        new DepsBuilder()
+            .setClasspath(libQ, libZ, libAnno, libX, libW)
+            .addSourceLines(
+                "p/T1.java",
+                """
+                package p;
+                import x.X;
+                public class T1 extends X {}
+                """)
+            .addSourceLines(
+                "p/T2.java",
+                """
+                package p;
+                import w.W;
+                public class T2 extends W {}
+                """);
+
+    DepsProto.Dependencies sequential = builder.run(TurbineExecutor.direct());
+    DepsProto.Dependencies parallel;
+    try (TurbineExecutor executor =
+        TurbineExecutor.create(/* parallelism= */ 4, /* minThreshold= */ 1)) {
+      parallel = builder.run(executor);
+    }
+
+    assertThat(parallel).isEqualTo(sequential);
+    // Z enters closure via @Anno(Z.class) on X before W's supertype walk reaches Z, so
+    // addSuperTypes
+    // prunes at Z and does not visit Q. This test pins parity with the sequential walk.
+    assertThat(depsMap(parallel)).doesNotContainKey(libQ);
+    assertThat(depsMap(parallel))
+        .containsExactly(
+            libX, DepsProto.Dependency.Kind.EXPLICIT,
+            libW, DepsProto.Dependency.Kind.EXPLICIT,
+            libAnno, DepsProto.Dependency.Kind.EXPLICIT,
+            libZ, DepsProto.Dependency.Kind.EXPLICIT)
+        .inOrder();
+  }
+
+  @Test
+  public void collectAnnotationSymbolsMatchesBoundWalk() throws Exception {
+    Path lib =
+        new LibraryBuilder()
+            .addSourceLines(
+                "p/Outer.java",
+                """
+                package p;
+                public class Outer {
+                  public static class Inner {}
+                  public enum NestedEnum { A }
+                }
+                """)
+            .addSourceLines(
+                "p/Annos.java",
+                """
+                package p;
+                import java.lang.annotation.Retention;
+                import static java.lang.annotation.RetentionPolicy.CLASS;
+                import static java.lang.annotation.RetentionPolicy.RUNTIME;
+                public class Annos {
+                  @Retention(RUNTIME)
+                  public @interface RuntimeAnno {
+                    Class<?>[] classes();
+                    Outer.NestedEnum e();
+                  }
+                  @Retention(CLASS)
+                  public @interface ClassRetentionAnno {
+                    Nested[] value();
+                  }
+                  @Retention(CLASS)
+                  public @interface Nested {
+                    Class<?> value();
+                  }
+                }
+                """)
+            .addSourceLines(
+                "p/Target.java",
+                """
+                package p;
+                import p.Annos.ClassRetentionAnno;
+                import p.Annos.Nested;
+                import p.Annos.RuntimeAnno;
+                @RuntimeAnno(
+                    classes = {Outer.Inner.class, int.class, void.class, String[].class, int[].class},
+                    e = Outer.NestedEnum.A)
+                @ClassRetentionAnno({@Nested(Outer.Inner.class), @Nested(void.class)})
+                public class Target {
+                  @ClassRetentionAnno({@Nested(Outer.class)})
+                  public int field;
+                  @RuntimeAnno(classes = {Outer.class}, e = Outer.NestedEnum.A)
+                  public void method() {}
+                }
+                """)
+            .compileToJar("libparity.jar");
+
+    try (ClassPath cp =
+        ClassPathBinder.bindClasspath(TurbineExecutor.direct(), ImmutableList.of(lib))) {
+      BytecodeBoundClass bound = cp.env().getNonNull(new ClassSymbol("p/Target"));
+      List<ClassSymbol> fast = new ArrayList<>();
+      bound.collectAnnotationSymbols(fast);
+
+      List<ClassSymbol> slow = new ArrayList<>();
+      Dependencies.addAnnotations(slow, bound.annotations());
+      for (MethodInfo m : bound.methods()) {
+        Dependencies.addAnnotations(slow, m.annotations());
+      }
+      for (FieldInfo f : bound.fields()) {
+        Dependencies.addAnnotations(slow, f.annotations());
+      }
+
+      assertThat(fast).containsExactlyElementsIn(slow).inOrder();
+    }
   }
 
   private Path libB() throws Exception {
