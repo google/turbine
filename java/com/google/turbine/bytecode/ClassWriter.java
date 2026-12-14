@@ -18,12 +18,6 @@ package com.google.turbine.bytecode;
 
 import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
-import com.google.turbine.model.Const.DoubleValue;
-import com.google.turbine.model.Const.FloatValue;
-import com.google.turbine.model.Const.IntValue;
-import com.google.turbine.model.Const.LongValue;
-import com.google.turbine.model.Const.StringValue;
-import com.google.turbine.model.Const.Value;
 import java.util.List;
 
 /// Class file writing.
@@ -80,18 +74,7 @@ public final class ClassWriter {
 
   static void writeConstantPool(ConstantPool constantPool, ByteArrayDataOutput output) {
     output.writeShort(constantPool.nextEntry);
-    for (ConstantPool.Entry e : constantPool.constants()) {
-      output.writeByte(e.kind().tag());
-      Value value = e.value();
-      switch (e.kind()) {
-        case CLASS_INFO, STRING, MODULE, PACKAGE -> output.writeShort(((IntValue) value).value());
-        case INTEGER -> output.writeInt(((IntValue) value).value());
-        case DOUBLE -> output.writeDouble(((DoubleValue) value).value());
-        case FLOAT -> output.writeFloat(((FloatValue) value).value());
-        case LONG -> output.writeLong(((LongValue) value).value());
-        case UTF8 -> output.writeUTF(((StringValue) value).value());
-      }
-    }
+    constantPool.writeEntries(output);
   }
 
   private static byte[] finishClass(

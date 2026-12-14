@@ -16,197 +16,188 @@
 
 package com.google.turbine.bytecode;
 
-import com.google.common.collect.ImmutableList;
-import com.google.turbine.model.Const;
-import com.google.turbine.model.Const.IntValue;
-import com.google.turbine.model.Const.StringValue;
-import com.google.turbine.model.Const.Value;
-import java.util.ArrayList;
+import static java.util.Objects.requireNonNull;
+
+import com.google.common.io.ByteArrayDataOutput;
+import com.google.common.io.ByteStreams;
+import java.io.ByteArrayOutputStream;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /// A constant pool builder, used when writing class files.
 public class ConstantPool {
 
+  // JVMS Table 4.4-A constant pool tags.
+  private static final int UTF8 = 1;
+  private static final int INTEGER = 3;
+  private static final int FLOAT = 4;
+  private static final int LONG = 5;
+  private static final int DOUBLE = 6;
+  private static final int CLASS_INFO = 7;
+  private static final int STRING = 8;
+  private static final int MODULE = 19;
+  private static final int PACKAGE = 20;
+
+  private static final class DirectByteArrayOutputStream extends ByteArrayOutputStream {
+    DirectByteArrayOutputStream(int size) {
+      super(size);
+    }
+
+    byte[] rawBytes() {
+      return buf;
+    }
+  }
+
   /// The next available constant pool entry.
   int nextEntry = 1;
 
+  private final DirectByteArrayOutputStream bytes = new DirectByteArrayOutputStream(512);
+  private final ByteArrayDataOutput out = ByteStreams.newDataOutput(bytes);
+
   private final Map<String, Integer> utf8Pool = new HashMap<>();
   private final Map<Integer, Integer> classInfoPool = new HashMap<>();
-  private final Map<Integer, Integer> stringPool = new HashMap<>();
-  private final Map<Integer, Integer> integerPool = new HashMap<>();
-  private final Map<Double, Integer> doublePool = new HashMap<>();
-  private final Map<Float, Integer> floatPool = new HashMap<>();
-  private final Map<Long, Integer> longPool = new HashMap<>();
-  private final Map<Integer, Integer> modulePool = new HashMap<>();
-  private final Map<Integer, Integer> packagePool = new HashMap<>();
-
-  private final List<Entry> constants = new ArrayList<>();
-
-  /// The ordered list of constant pool entries.
-  public ImmutableList<Entry> constants() {
-    return ImmutableList.copyOf(constants);
-  }
-
-  /// The number of constant pool entries the given kind takes up.
-  private static int width(Kind kind) {
-    return switch (kind) {
-      case CLASS_INFO, STRING, INTEGER, UTF8, FLOAT, MODULE, PACKAGE -> 1;
-      case LONG, DOUBLE ->
-          // "In retrospect, making 8-byte constants take two constant pool entries
-          // was a poor choice." -- JVMS 4.4.5
-          2;
-    };
-  }
-
-  /// A constant pool entry.
-  static class Entry {
-    private final Kind kind;
-    private final Value value;
-
-    Entry(Kind kind, Value value) {
-      this.kind = kind;
-      this.value = value;
-    }
-
-    /// The entry kind.
-    public Kind kind() {
-      return kind;
-    }
-
-    /// The entry's value.
-    public Value value() {
-      return value;
-    }
-  }
+  private @Nullable Map<Integer, Integer> stringPool;
+  private @Nullable Map<Integer, Integer> integerPool;
+  private @Nullable Map<Double, Integer> doublePool;
+  private @Nullable Map<Float, Integer> floatPool;
+  private @Nullable Map<Long, Integer> longPool;
+  private @Nullable Map<Integer, Integer> modulePool;
+  private @Nullable Map<Integer, Integer> packagePool;
 
   /// Adds a CONSTANT_Class_info entry to the pool.
   int classInfo(String value) {
-    Objects.requireNonNull(value);
-    int utf8 = utf8(value);
-    if (classInfoPool.containsKey(utf8)) {
-      return classInfoPool.get(utf8);
-    }
-    int index = insert(new Entry(Kind.CLASS_INFO, new IntValue(utf8)));
-    classInfoPool.put(utf8, index);
-    return index;
+    return refEntry(classInfoPool, CLASS_INFO, utf8(value));
   }
 
   /// Adds a CONSTANT_Utf8_info entry to the pool.
   int utf8(String value) {
-    Objects.requireNonNull(value);
-    if (utf8Pool.containsKey(value)) {
-      return utf8Pool.get(value);
+    requireNonNull(value);
+    Integer existing = utf8Pool.get(value);
+    if (existing != null) {
+      return existing;
     }
-    int index = insert(new Entry(Kind.UTF8, new StringValue(value)));
+    int index = insert(1);
     utf8Pool.put(value, index);
+    out.writeByte(UTF8);
+    out.writeUTF(value);
     return index;
   }
 
   int integer(int value) {
-    if (integerPool.containsKey(value)) {
-      return integerPool.get(value);
+    if (integerPool == null) {
+      integerPool = new HashMap<>();
     }
-    int index = insert(new Entry(Kind.INTEGER, new Const.IntValue(value)));
-    integerPool.put(value, index);
+    Integer key = value;
+    Integer existing = integerPool.get(key);
+    if (existing != null) {
+      return existing;
+    }
+    int index = insert(1);
+    integerPool.put(key, index);
+    out.writeByte(INTEGER);
+    out.writeInt(value);
     return index;
   }
 
   int longInfo(long value) {
-    if (longPool.containsKey(value)) {
-      return longPool.get(value);
+    if (longPool == null) {
+      longPool = new HashMap<>();
     }
-    int index = insert(new Entry(Kind.LONG, new Const.LongValue(value)));
-    longPool.put(value, index);
+    Long key = value;
+    Integer existing = longPool.get(key);
+    if (existing != null) {
+      return existing;
+    }
+    // JVMS 4.4.5: 8-byte constants take two constant pool entries.
+    int index = insert(2);
+    longPool.put(key, index);
+    out.writeByte(LONG);
+    out.writeLong(value);
     return index;
   }
 
   int doubleInfo(double value) {
-    if (doublePool.containsKey(value)) {
-      return doublePool.get(value);
+    if (doublePool == null) {
+      doublePool = new HashMap<>();
     }
-    int index = insert(new Entry(Kind.DOUBLE, new Const.DoubleValue(value)));
-    doublePool.put(value, index);
+    Double key = value;
+    Integer existing = doublePool.get(key);
+    if (existing != null) {
+      return existing;
+    }
+    // JVMS 4.4.5: 8-byte constants take two constant pool entries.
+    int index = insert(2);
+    doublePool.put(key, index);
+    out.writeByte(DOUBLE);
+    out.writeDouble(value);
     return index;
   }
 
   int floatInfo(float value) {
-    if (floatPool.containsKey(value)) {
-      return floatPool.get(value);
+    if (floatPool == null) {
+      floatPool = new HashMap<>();
     }
-    int index = insert(new Entry(Kind.FLOAT, new Const.FloatValue(value)));
-    floatPool.put(value, index);
+    Float key = value;
+    Integer existing = floatPool.get(key);
+    if (existing != null) {
+      return existing;
+    }
+    int index = insert(1);
+    floatPool.put(key, index);
+    out.writeByte(FLOAT);
+    out.writeFloat(value);
     return index;
   }
 
   int string(String value) {
-    Objects.requireNonNull(value);
-    int utf8 = utf8(value);
-    if (stringPool.containsKey(utf8)) {
-      return stringPool.get(utf8);
+    if (stringPool == null) {
+      stringPool = new HashMap<>();
     }
-    int index = insert(new Entry(Kind.STRING, new IntValue(utf8)));
-    stringPool.put(utf8, index);
-    return index;
+    return refEntry(stringPool, STRING, utf8(value));
   }
 
   /// Adds a CONSTANT_Module_info entry to the pool.
   int moduleInfo(String value) {
-    Objects.requireNonNull(value);
-    int utf8 = utf8(value);
-    if (modulePool.containsKey(utf8)) {
-      return modulePool.get(utf8);
+    if (modulePool == null) {
+      modulePool = new HashMap<>();
     }
-    int index = insert(new Entry(Kind.MODULE, new IntValue(utf8)));
-    modulePool.put(utf8, index);
-    return index;
+    return refEntry(modulePool, MODULE, utf8(value));
   }
 
   /// Adds a CONSTANT_Package_info entry to the pool.
   int packageInfo(String value) {
-    Objects.requireNonNull(value);
-    int utf8 = utf8(value);
-    if (packagePool.containsKey(utf8)) {
-      return packagePool.get(utf8);
+    if (packagePool == null) {
+      packagePool = new HashMap<>();
     }
-    int index = insert(new Entry(Kind.PACKAGE, new IntValue(utf8)));
-    packagePool.put(utf8, index);
+    return refEntry(packagePool, PACKAGE, utf8(value));
+  }
+
+  private int refEntry(Map<Integer, Integer> pool, int tag, int utf8) {
+    Integer key = utf8;
+    Integer existing = pool.get(key);
+    if (existing != null) {
+      return existing;
+    }
+    int index = insert(1);
+    pool.put(key, index);
+    out.writeByte(tag);
+    out.writeShort(utf8);
     return index;
   }
 
-  private int insert(Entry key) {
-    int entry = nextEntry;
-    constants.add(key);
-    nextEntry += width(key.kind());
-    if ((nextEntry & 0xffff) != nextEntry) {
-      throw new AssertionError("constant pool has more than 2^16 entries");
-    }
-    return entry;
+  /// Writes the encoded constant pool entries (excluding the constant pool count).
+  void writeEntries(ByteArrayDataOutput output) {
+    output.write(bytes.rawBytes(), 0, bytes.size());
   }
 
-  /// Constant pool entry kinds.
-  enum Kind {
-    CLASS_INFO(7),
-    STRING(8),
-    INTEGER(3),
-    DOUBLE(6),
-    FLOAT(4),
-    LONG(5),
-    UTF8(1),
-    MODULE(19),
-    PACKAGE(20);
-
-    private final short tag;
-
-    Kind(int tag) {
-      this.tag = (short) tag;
+  private int insert(int width) {
+    int entry = nextEntry;
+    int next = entry + width;
+    if ((next & 0xffff) != next) {
+      throw new AssertionError("constant pool has more than 2^16 entries");
     }
-
-    /// The JVMS Table 4.4-A tag.
-    public short tag() {
-      return tag;
-    }
+    nextEntry = next;
+    return entry;
   }
 }

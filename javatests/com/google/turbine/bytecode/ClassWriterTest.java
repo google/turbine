@@ -21,6 +21,7 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import static java.lang.classfile.ClassFile.JAVA_16_VERSION;
 import static java.lang.classfile.ClassFile.JAVA_9_VERSION;
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.junit.Assert.assertThrows;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
@@ -29,6 +30,7 @@ import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
 import com.google.common.jimfs.Configuration;
 import com.google.common.jimfs.Jimfs;
+import com.google.turbine.model.Const;
 import com.google.turbine.model.TurbineFlag;
 import com.google.turbine.testing.AsmUtils;
 import com.sun.source.util.JavacTask;
@@ -38,6 +40,7 @@ import com.sun.tools.javac.util.Context;
 import java.io.BufferedWriter;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
+import java.io.UTFDataFormatException;
 import java.lang.classfile.Annotation;
 import java.lang.classfile.Signature;
 import java.lang.classfile.TypeAnnotation;
@@ -57,8 +60,10 @@ import java.lang.reflect.AccessFlag;
 import java.nio.file.FileSystem;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import javax.tools.DiagnosticCollector;
 import javax.tools.JavaFileObject;
 import javax.tools.StandardLocation;
@@ -131,6 +136,241 @@ public class ClassWriterTest {
     for (Map.Entry<Integer, String> entry : entries.entrySet()) {
       assertThat(reader.classInfo(entry.getKey())).isEqualTo(entry.getValue());
     }
+  }
+
+  private static final ImmutableList<String> STRINGS =
+      ImmutableList.of(
+          "",
+          "a",
+          "java/lang/Object",
+          "\0",
+          "a\0b",
+          "\u007f",
+          "\u0080",
+          "caf\u00e9",
+          "\u07ff",
+          "\u0800",
+          "\u20ac100",
+          "\uffff",
+          "\ud83d\ude00",
+          "\ud800",
+          "\udc00x",
+          "x".repeat(0xffff),
+          "y".repeat(0xfffd) + "\0",
+          "\u00e9".repeat(0x7fff),
+          "\u0800".repeat(0x5555));
+
+  // Test that the constant pool uses the same encodings and indices as DataOutput, and as a
+  // straightforward map-based implementation.
+  @Test
+  public void constantPoolEntries() {
+    ConstantPool pool = new ConstantPool();
+    ReferenceConstantPool expected = new ReferenceConstantPool();
+    for (int i = 0; i < 2; i++) {
+      for (String value : STRINGS) {
+        assertThat(pool.utf8(value)).isEqualTo(expected.utf8(value));
+        assertThat(pool.classInfo(value)).isEqualTo(expected.classInfo(value));
+        assertThat(pool.string(value)).isEqualTo(expected.string(value));
+        assertThat(pool.moduleInfo(value)).isEqualTo(expected.moduleInfo(value));
+        assertThat(pool.packageInfo(value)).isEqualTo(expected.packageInfo(value));
+      }
+      for (int value :
+          new int[] {0, 1, -1, 0xff, 0xffff, 0x10000, Integer.MIN_VALUE, Integer.MAX_VALUE}) {
+        assertThat(pool.integer(value)).isEqualTo(expected.integer(value));
+        assertThat(pool.floatInfo(value)).isEqualTo(expected.floatInfo(value));
+        assertThat(pool.longInfo(value)).isEqualTo(expected.longInfo(value));
+        assertThat(pool.doubleInfo(value)).isEqualTo(expected.doubleInfo(value));
+      }
+      for (float value :
+          new float[] {
+            0.0f,
+            -0.0f,
+            Float.NaN,
+            Float.intBitsToFloat(0x7fc00001),
+            Float.POSITIVE_INFINITY,
+            Float.MIN_VALUE,
+            1.5f
+          }) {
+        assertThat(pool.floatInfo(value)).isEqualTo(expected.floatInfo(value));
+      }
+      for (long value : new long[] {Long.MIN_VALUE, Long.MAX_VALUE, 1L << 32, 0xffffffffL}) {
+        assertThat(pool.longInfo(value)).isEqualTo(expected.longInfo(value));
+      }
+      for (double value :
+          new double[] {
+            0.0,
+            -0.0,
+            Double.NaN,
+            Double.longBitsToDouble(0x7ff8000000000001L),
+            Double.NEGATIVE_INFINITY,
+            Double.MIN_VALUE,
+            1.5
+          }) {
+        assertThat(pool.doubleInfo(value)).isEqualTo(expected.doubleInfo(value));
+      }
+    }
+    // Enough entries to grow the hash tables several times.
+    for (int i = 0; i < 2000; i++) {
+      assertThat(pool.utf8("U" + i)).isEqualTo(expected.utf8("U" + i));
+      assertThat(pool.classInfo("C" + i)).isEqualTo(expected.classInfo("C" + i));
+      assertThat(pool.integer(i * 31)).isEqualTo(expected.integer(i * 31));
+      assertThat(pool.longInfo(i)).isEqualTo(expected.longInfo(i));
+      assertThat(pool.utf8("C" + (i / 2))).isEqualTo(expected.utf8("C" + (i / 2)));
+    }
+
+    ByteArrayDataOutput actual = ByteStreams.newDataOutput();
+    ClassWriter.writeConstantPool(pool, actual);
+    assertThat(actual.toByteArray()).isEqualTo(expected.toByteArray());
+  }
+
+  /// A map-based constant pool that encodes its entries using [ByteArrayDataOutput].
+  private static class ReferenceConstantPool {
+    private final Map<ImmutableList<Object>, Integer> indices = new HashMap<>();
+    private final ByteArrayDataOutput entries = ByteStreams.newDataOutput();
+    private int nextEntry = 1;
+
+    private int insert(int tag, Object value, int width, Consumer<ByteArrayDataOutput> writer) {
+      ImmutableList<Object> key = ImmutableList.of(tag, value);
+      Integer index = indices.get(key);
+      if (index != null) {
+        return index;
+      }
+      index = nextEntry;
+      nextEntry += width;
+      entries.writeByte(tag);
+      writer.accept(entries);
+      indices.put(key, index);
+      return index;
+    }
+
+    int utf8(String value) {
+      return insert(1, value, 1, out -> out.writeUTF(value));
+    }
+
+    private int reference(int tag, String value) {
+      int utf8 = utf8(value);
+      return insert(tag, utf8, 1, out -> out.writeShort(utf8));
+    }
+
+    int classInfo(String value) {
+      return reference(7, value);
+    }
+
+    int string(String value) {
+      return reference(8, value);
+    }
+
+    int moduleInfo(String value) {
+      return reference(19, value);
+    }
+
+    int packageInfo(String value) {
+      return reference(20, value);
+    }
+
+    int integer(int value) {
+      return insert(3, value, 1, out -> out.writeInt(value));
+    }
+
+    int floatInfo(float value) {
+      return insert(4, value, 1, out -> out.writeFloat(value));
+    }
+
+    int longInfo(long value) {
+      return insert(5, value, 2, out -> out.writeLong(value));
+    }
+
+    int doubleInfo(double value) {
+      return insert(6, value, 2, out -> out.writeDouble(value));
+    }
+
+    byte[] toByteArray() {
+      ByteArrayDataOutput output = ByteStreams.newDataOutput();
+      output.writeShort(nextEntry);
+      output.write(entries.toByteArray());
+      return output.toByteArray();
+    }
+  }
+
+  // Test that UTF-8 constants that are too long fail immediately with the same exception as
+  // ByteArrayDataOutput#writeUTF.
+  @Test
+  public void utf8TooLong() {
+    String tooLong = "x".repeat(0xfffe) + "\u00e9";
+    ConstantPool pool = new ConstantPool();
+    AssertionError e = assertThrows(AssertionError.class, () -> pool.utf8(tooLong));
+    AssertionError expected =
+        assertThrows(AssertionError.class, () -> ByteStreams.newDataOutput().writeUTF(tooLong));
+    assertThat(e).hasCauseThat().isInstanceOf(UTFDataFormatException.class);
+    assertThat(e).hasMessageThat().isEqualTo(expected.getMessage());
+    assertThat(e).hasCauseThat().hasMessageThat().isEqualTo(expected.getCause().getMessage());
+  }
+
+  @Test
+  public void constantValueTooLong() {
+    String value = "\u0800".repeat(0x5556);
+    ClassFile classFile = classWithStringConstant(value);
+    AssertionError e = assertThrows(AssertionError.class, () -> ClassWriter.writeClass(classFile));
+    assertThat(e).hasCauseThat().isInstanceOf(UTFDataFormatException.class);
+    assertThat(e).hasCauseThat().hasMessageThat().contains("too long: 65538 bytes");
+  }
+
+  @Test
+  public void constantPoolOverflowBoundary() {
+    ConstantPool pool = new ConstantPool();
+    int i = 0;
+    while (pool.nextEntry < 0xfffd) {
+      var _ = pool.integer(i++);
+    }
+    assertThat(pool.nextEntry).isEqualTo(0xfffd);
+    assertThat(pool.longInfo(1L)).isEqualTo(0xfffd);
+    assertThat(pool.nextEntry).isEqualTo(0xffff);
+    int next = i;
+    AssertionError singleErr = assertThrows(AssertionError.class, () -> pool.integer(next));
+    assertThat(singleErr).hasMessageThat().isEqualTo("constant pool has more than 2^16 entries");
+
+    ConstantPool overflowPool = new ConstantPool();
+    i = 0;
+    while (overflowPool.nextEntry < 0xfffe) {
+      var _ = overflowPool.integer(i++);
+    }
+    assertThat(overflowPool.nextEntry).isEqualTo(0xfffe);
+    AssertionError longErr = assertThrows(AssertionError.class, () -> overflowPool.longInfo(1L));
+    assertThat(longErr).hasMessageThat().isEqualTo("constant pool has more than 2^16 entries");
+    assertThat(overflowPool.nextEntry).isEqualTo(0xfffe);
+    AssertionError doubleErr =
+        assertThrows(AssertionError.class, () -> overflowPool.doubleInfo(1.0));
+    assertThat(doubleErr).hasMessageThat().isEqualTo("constant pool has more than 2^16 entries");
+  }
+
+  private static ClassFile classWithStringConstant(String value) {
+    return new ClassFile(
+        /* access= */ TurbineFlag.ACC_SUPER,
+        /* majorVersion= */ 52,
+        /* minorVersion= */ 0,
+        /* name= */ "C",
+        /* signature= */ null,
+        /* superClass= */ "java/lang/Object",
+        /* interfaces= */ ImmutableList.of(),
+        /* permits= */ ImmutableList.of(),
+        /* methods= */ ImmutableList.of(),
+        /* fields= */ ImmutableList.of(
+            new ClassFile.FieldInfo(
+                TurbineFlag.ACC_STATIC | TurbineFlag.ACC_FINAL,
+                "F",
+                "Ljava/lang/String;",
+                /* signature= */ null,
+                new Const.StringValue(value),
+                /* annotations= */ ImmutableList.of(),
+                /* typeAnnotations= */ ImmutableList.of())),
+        /* annotations= */ ImmutableList.of(),
+        /* innerClasses= */ ImmutableList.of(),
+        /* typeAnnotations= */ ImmutableList.of(),
+        /* module= */ null,
+        /* nestHost= */ null,
+        /* nestMembers= */ ImmutableList.of(),
+        /* record= */ null,
+        /* transitiveJar= */ null);
   }
 
   @Test
