@@ -20,8 +20,16 @@ import static com.google.common.collect.Iterables.getOnlyElement;
 import static com.google.common.collect.MoreCollectors.onlyElement;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.turbine.testing.TestClassPaths.TURBINE_BOOTCLASSPATH;
+import static java.lang.classfile.ClassFile.ACC_BRIDGE;
+import static java.lang.classfile.ClassFile.ACC_PUBLIC;
+import static java.lang.classfile.ClassFile.ACC_STATIC;
+import static java.lang.classfile.ClassFile.ACC_SYNTHETIC;
+import static java.lang.constant.ConstantDescs.CD_Object;
+import static java.lang.constant.ConstantDescs.CD_void;
 import static java.util.Objects.requireNonNull;
+import static org.junit.Assert.assertThrows;
 
+import com.google.common.base.VerifyException;
 import com.google.turbine.binder.bound.TurbineClassValue;
 import com.google.turbine.binder.bound.TypeBoundClass;
 import com.google.turbine.binder.bound.TypeBoundClass.FieldInfo;
@@ -38,10 +46,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serializable;
 import java.io.UncheckedIOException;
+import java.lang.classfile.Annotation;
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassTransform;
 import java.lang.classfile.MethodTransform;
 import java.lang.classfile.attribute.MethodParametersAttribute;
+import java.lang.classfile.attribute.RuntimeVisibleAnnotationsAttribute;
+import java.lang.constant.ClassDesc;
+import java.lang.constant.MethodTypeDesc;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -232,6 +244,66 @@ public class BytecodeBoundClassTest {
   @Test
   public void recordKind() {
     assertThat(getBytecodeBoundClass(R.class).kind()).isEqualTo(TurbineTyKind.RECORD);
+  }
+
+  @Test
+  public void syntheticMethods() {
+    byte[] bytes =
+        ClassFile.of()
+            .build(
+                ClassDesc.of("test.Synthetic"),
+                cb ->
+                    cb.withMethod("declared", MethodTypeDesc.of(CD_void), ACC_PUBLIC, _ -> {})
+                        .withMethod(
+                            "getValue$annotations",
+                            MethodTypeDesc.of(CD_void),
+                            ACC_PUBLIC | ACC_STATIC | ACC_SYNTHETIC,
+                            mb ->
+                                mb.with(
+                                    RuntimeVisibleAnnotationsAttribute.of(
+                                        Annotation.of(ClassDesc.of("java.lang.Deprecated")))))
+                        .withMethod(
+                            "other$synthetic",
+                            MethodTypeDesc.of(CD_void),
+                            ACC_PUBLIC | ACC_STATIC | ACC_SYNTHETIC,
+                            _ -> {})
+                        .withMethod(
+                            "bridge",
+                            MethodTypeDesc.of(CD_Object),
+                            ACC_PUBLIC | ACC_SYNTHETIC | ACC_BRIDGE,
+                            _ -> {}));
+    BytecodeBoundClass c =
+        new BytecodeBoundClass(
+            new ClassSymbol("test/Synthetic"),
+            () -> bytes,
+            TURBINE_BOOTCLASSPATH.env(),
+            () -> "test.jar");
+
+    assertThat(c.methods().stream().map(MethodInfo::name)).containsExactly("declared");
+
+    // Non-synthetic methods and bridges are skipped even if the filter accepts them.
+    assertThat(c.syntheticMethods((_, _) -> true).stream().map(MethodInfo::name))
+        .containsExactly("getValue$annotations", "other$synthetic")
+        .inOrder();
+    MethodInfo annotations =
+        getOnlyElement(
+            c.syntheticMethods(
+                (name, descriptor) -> name.endsWith("$annotations") && descriptor.equals("()V")));
+    assertThat(annotations.name()).isEqualTo("getValue$annotations");
+    assertThat(getOnlyElement(annotations.annotations()).sym())
+        .isEqualTo(new ClassSymbol("java/lang/Deprecated"));
+
+    assertThat(c.classFileWithSyntheticMethods().methods().stream().map(m -> m.name()))
+        .containsExactly("declared", "getValue$annotations", "other$synthetic")
+        .inOrder();
+
+    BytecodeBoundClass wrongName =
+        new BytecodeBoundClass(
+            new ClassSymbol("test/Other"),
+            () -> bytes,
+            TURBINE_BOOTCLASSPATH.env(),
+            () -> "test.jar");
+    assertThrows(VerifyException.class, wrongName::classFileWithSyntheticMethods);
   }
 
   private static byte[] toByteArrayOrDie(InputStream is) {

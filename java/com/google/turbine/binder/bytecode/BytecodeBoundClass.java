@@ -63,6 +63,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiPredicate;
 import org.jspecify.annotations.Nullable;
 
 /// A bound class backed by a class file.
@@ -511,6 +512,29 @@ public class BytecodeBoundClass implements TypeBoundClass {
     return local;
   }
 
+  /// Returns the bound synthetic methods of this class whose name and descriptor `filter` accepts.
+  ///
+  /// Synthetic methods aren't part of [#methods()], since javac doesn't enter them, but some carry
+  /// information about source declarations, e.g. Kotlin stores property annotations on synthetic
+  /// `$annotations` methods. This re-reads the class file, so callers that need several synthetic
+  /// methods should ask for them together and cache the result.
+  public ImmutableList<MethodInfo> syntheticMethods(BiPredicate<String, String> filter) {
+    ClassFile cf = classFileWithSyntheticMethods();
+    ImmutableList.Builder<MethodInfo> methods = ImmutableList.builder();
+    for (ClassFile.MethodInfo m : cf.methods()) {
+      if ((m.access() & TurbineFlag.ACC_SYNTHETIC) != 0 && filter.test(m.name(), m.descriptor())) {
+        methods.add(bindMethod(cf, m));
+      }
+    }
+    return methods.build();
+  }
+
+  /// Re-reads the class file the symbol was loaded from, including its synthetic methods. Callers
+  /// should cache the result.
+  public ClassFile classFileWithSyntheticMethods() {
+    return checkName(ClassReader.readWithSyntheticMethods(this::path, bytes.get()));
+  }
+
   private MethodInfo bindMethod(ClassFile classFile, ClassFile.MethodInfo m) {
     MethodSymbol methodSymbol = new MethodSymbol.ClassFile(sym, m.name(), m.descriptor());
     Sig.MethodSig sig = new SigParser(firstNonNull(m.signature(), m.descriptor())).parseMethodSig();
@@ -885,18 +909,25 @@ public class BytecodeBoundClass implements TypeBoundClass {
     return jarFile.get();
   }
 
+  private String path() {
+    return jarFile.get() + "!" + sym.binaryName();
+  }
+
   /// The class file the symbol was loaded from.
   public ClassFile classFile() {
     ClassFile local = this.classFile;
     if (local == null) {
-      ClassFile cf = ClassReader.read(() -> jarFile.get() + "!" + sym.binaryName(), bytes.get());
-      verify(
-          cf.name().equals(sym.binaryName()),
-          "expected class data for %s, saw %s instead",
-          sym.binaryName(),
-          cf.name());
-      this.classFile = local = cf;
+      this.classFile = local = checkName(ClassReader.read(this::path, bytes.get()));
     }
     return local;
+  }
+
+  private ClassFile checkName(ClassFile cf) {
+    verify(
+        cf.name().equals(sym.binaryName()),
+        "expected class data for %s, saw %s instead",
+        sym.binaryName(),
+        cf.name());
+    return cf;
   }
 }

@@ -17,6 +17,7 @@
 package com.google.turbine.binder;
 
 import com.google.common.base.Supplier;
+import com.google.common.collect.ImmutableList;
 import com.google.turbine.binder.bound.ModuleInfo;
 import com.google.turbine.binder.bytecode.BytecodeBoundClass;
 import com.google.turbine.binder.env.Env;
@@ -44,8 +45,19 @@ public interface ClassPath extends Closeable {
   /// Releases any underlying resources (such as pooled file channels) held by this classpath.
   ///
   /// Files backing a `ClassPath` must remain unmodified at their paths for the lifetime of the
-  /// `ClassPath`. After closing, lazily reading unread classes, manifests, or resources from this
-  /// classpath may fail with [java.io.IOError] wrapping [java.nio.channels.ClosedChannelException].
+  /// `ClassPath`. After closing, lazily reading unread classes, manifests, resources, or Kotlin
+  /// module files from this classpath may fail with [java.io.IOError] wrapping
+  /// [java.nio.channels.ClosedChannelException].
   @Override
   default void close() throws IOException {}
+
+  /// The contents of the top-level `META-INF/*.kotlin_module` files of the classpath's jars, in
+  /// classpath order, which list the classes containing the top-level declarations of each Kotlin
+  /// package. Unlike [#resource], this includes files with the same name from different jars.
+  ///
+  /// Only classpaths of jar files from [ClassPathBinder#bindClasspath] provide these; the default
+  /// implementation returns an empty list.
+  default ImmutableList<Supplier<byte[]>> kotlinModules() {
+    return ImmutableList.of();
+  }
 }

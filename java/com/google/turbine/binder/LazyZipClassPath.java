@@ -84,6 +84,8 @@ final class LazyZipClassPath implements ClassPath {
   private static final byte[] moduleInfoBytes = "module-info".getBytes(UTF_8);
   private static final byte[] dotSigBytes = ".sig".getBytes(UTF_8);
   private static final byte[] slashModuleInfoSigBytes = "/module-info.sig".getBytes(UTF_8);
+  private static final byte[] metaInfBytes = "META-INF/".getBytes(UTF_8);
+  private static final byte[] kotlinModuleBytes = ".kotlin_module".getBytes(UTF_8);
 
   /// Returns a classpath of the given jars.
   static ClassPath bind(TurbineExecutor executor, Collection<Path> paths) {
@@ -371,6 +373,8 @@ final class LazyZipClassPath implements ClassPath {
   private final TopLevelIndex index = new Index();
   private final Supplier<Map<String, Supplier<byte[]>>> resources =
       Suppliers.memoize(this::resources);
+  private final Supplier<ImmutableList<Supplier<byte[]>>> kotlinModules =
+      Suppliers.memoize(this::kotlinModulesList);
 
   private LazyZipClassPath(FileChannelPool pool, ImmutableList<JarScan> scans) {
     this.pool = pool;
@@ -679,9 +683,37 @@ final class LazyZipClassPath implements ClassPath {
     return index;
   }
 
+  private ImmutableList<Supplier<byte[]>> kotlinModulesList() {
+    ImmutableList.Builder<Supplier<byte[]>> result = ImmutableList.builder();
+    for (Jar jar : jars) {
+      if (!(jar instanceof ClassPathJar)) {
+        continue;
+      }
+      try {
+        jar.cd()
+            .forEachEntry((cdindex, buf, offset, length) -> {
+              int end = offset + length;
+              if (startsWith(buf, offset, end, metaInfBytes)
+                  && endsWith(buf, offset, end, kotlinModuleBytes)
+                  && indexOf(buf, offset + metaInfBytes.length, end, (byte) '/') == -1) {
+                result.add(new PooledEntry(jar.cd(), pool, cdindex));
+              }
+            });
+      } catch (IOException e) {
+        throw new IOError(e);
+      }
+    }
+    return result.build();
+  }
+
   @Override
   public @Nullable Supplier<byte[]> resource(String path) {
     return resources.get().get(path);
+  }
+
+  @Override
+  public ImmutableList<Supplier<byte[]>> kotlinModules() {
+    return kotlinModules.get();
   }
 
   @Override

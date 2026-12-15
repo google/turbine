@@ -28,9 +28,11 @@ import static java.util.Locale.ENGLISH;
 import static java.util.Objects.requireNonNull;
 import static org.junit.Assert.assertThrows;
 
+import com.google.common.base.Supplier;
 import com.google.common.base.VerifyException;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import com.google.common.io.MoreFiles;
 import com.google.turbine.binder.bound.EnumConstantValue;
 import com.google.turbine.binder.bound.TypeBoundClass;
@@ -51,6 +53,7 @@ import com.google.turbine.type.Type.ClassTy;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.jar.Attributes;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
@@ -372,5 +375,45 @@ public class ClassPathBinderTest {
         jos.write(cw.toByteArray());
       }
     }
+  }
+
+  private static void writeJar(Path jar, ImmutableMap<String, byte[]> entries) throws Exception {
+    try (JarOutputStream jos = new JarOutputStream(Files.newOutputStream(jar))) {
+      for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
+        jos.putNextEntry(new JarEntry(entry.getKey()));
+        jos.write(entry.getValue());
+      }
+    }
+  }
+
+  @Test
+  public void kotlinModules() throws Exception {
+    Path jar1 = temporaryFolder.newFile("one.jar").toPath();
+    writeJar(
+        jar1,
+        ImmutableMap.of(
+            "META-INF/foo.kotlin_module", new byte[] {1, 2},
+            "META-INF/sub/nested.kotlin_module", new byte[] {9},
+            "META-INF/other.txt", new byte[] {8},
+            "top.kotlin_module", new byte[] {7},
+            "foo/META-INF/bar.kotlin_module", new byte[] {6}));
+    Path jar2 = temporaryFolder.newFile("two.jar").toPath();
+    writeJar(
+        jar2,
+        ImmutableMap.of(
+            "META-INF/foo.kotlin_module", new byte[] {3, 4},
+            "META-INF/bar.kotlin_module", new byte[] {5}));
+
+    ClassPath classPath =
+        ClassPathBinder.bindClasspath(TurbineExecutor.direct(), ImmutableList.of(jar1, jar2));
+
+    // Top-level META-INF/*.kotlin_module files of all jars, including ones with the same name, in
+    // classpath order.
+    ImmutableList<byte[]> modules =
+        classPath.kotlinModules().stream().map(Supplier::get).collect(toImmutableList());
+    assertThat(modules).hasSize(3);
+    assertThat(modules.get(0)).isEqualTo(new byte[] {1, 2});
+    assertThat(modules.get(1)).isEqualTo(new byte[] {3, 4});
+    assertThat(modules.get(2)).isEqualTo(new byte[] {5});
   }
 }
