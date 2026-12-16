@@ -16,6 +16,8 @@
 
 package com.google.turbine.binder.lookup;
 
+import static java.util.Comparator.comparing;
+
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterables;
@@ -23,6 +25,7 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.turbine.binder.sym.ClassSymbol;
 import com.google.turbine.cache.StringCache;
 import com.google.turbine.tree.Tree.Ident;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -37,6 +40,9 @@ public final class SimpleTopLevelIndex implements TopLevelIndex {
   /// classes are stored directly in `children`.
   static final class Node implements PackageScope {
 
+    private static final Comparator<ClassSymbol> BY_BINARY_NAME =
+        comparing(ClassSymbol::binaryName);
+
     // Values are either Node (for subpackages) or ClassSymbol (for classes).
     private final Map<String, Object> children = new HashMap<>();
 
@@ -49,8 +55,11 @@ public final class SimpleTopLevelIndex implements TopLevelIndex {
     }
 
     @Override
-    public Iterable<ClassSymbol> classes() {
-      return Iterables.filter(children.values(), ClassSymbol.class);
+    public ImmutableList<ClassSymbol> classes() {
+      // Sort lazily instead of using LinkedHashMap so packages whose classes are never enumerated
+      // keep HashMap's smaller per-entry footprint.
+      return ImmutableList.sortedCopyOf(
+          BY_BINARY_NAME, Iterables.filter(children.values(), ClassSymbol.class));
     }
 
     /// Inserts a child package with the given simple name.

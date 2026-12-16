@@ -74,7 +74,7 @@ import org.jspecify.annotations.Nullable;
 /// class with a given name wins, and building a
 /// [com.google.turbine.binder.lookup.SimpleTopLevelIndex] from them, except that
 /// [PackageScope#classes] returns classes in classpath order (regular classes before transitive
-/// classes) rather than [HashMap] iteration order.
+/// classes) rather than sorted by binary name.
 final class LazyZipClassPath implements ClassPath {
 
   private static final byte[] manifestBytes = "META-INF/MANIFEST.MF".getBytes(UTF_8);

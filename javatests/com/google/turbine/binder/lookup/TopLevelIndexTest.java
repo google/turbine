@@ -76,6 +76,35 @@ public class TopLevelIndexTest {
   }
 
   @Test
+  public void packageScopeClassesAreSorted() {
+    ImmutableList<ClassSymbol> expected =
+        ImmutableList.of(new ClassSymbol("p/A"), new ClassSymbol("p/M"), new ClassSymbol("p/Z"));
+    TopLevelIndex first =
+        SimpleTopLevelIndex.of(
+            ImmutableList.of(
+                new ClassSymbol("p/Z"),
+                new ClassSymbol("p/sub/Child"),
+                new ClassSymbol("p/sub"),
+                new ClassSymbol("p/A"),
+                new ClassSymbol("p/A/Ignored"),
+                new ClassSymbol("p/M")));
+    TopLevelIndex second =
+        SimpleTopLevelIndex.of(
+            ImmutableList.of(
+                new ClassSymbol("p/M"),
+                new ClassSymbol("p/A"),
+                new ClassSymbol("p/Z"),
+                new ClassSymbol("p/sub/Child"),
+                new ClassSymbol("p/sub")));
+    assertThat(first.lookupPackage(ImmutableList.of("p")).classes())
+        .containsExactlyElementsIn(expected)
+        .inOrder();
+    assertThat(second.lookupPackage(ImmutableList.of("p")).classes())
+        .containsExactlyElementsIn(expected)
+        .inOrder();
+  }
+
+  @Test
   public void overrideClass() {
     {
       // the use of Foo as a class name in the package java is "sticky"
