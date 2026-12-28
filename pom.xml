@@ -32,15 +32,15 @@
   <properties>
     <asm.version>9.11.1</asm.version>
     <guava.version>33.8.0-jre</guava.version>
-    <errorprone.version>2.53.0</errorprone.version>
+    <errorprone.version>2.54.0</errorprone.version>
     <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
     <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
     <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
     <artifactregistry-maven-wagon.version>2.2.5</artifactregistry-maven-wagon.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <protobuf.version>4.36.2</protobuf.version>
+    <protobuf.version>4.37.0</protobuf.version>
     <grpc.version>1.43.2</grpc.version>
-    <native.maven.plugin.version>1.1.20</native.maven.plugin.version>
+    <native.maven.plugin.version>1.1.21</native.maven.plugin.version>
     <truth.version>1.4.5</truth.version>
     <testparameterinjector.version>1.25</testparameterinjector.version>
     <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
@@ -262,7 +262,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.6.1</version>
+        <version>3.7.0</version>
         <configuration>
           <!-- set heap size to work around http://github.com/travis-ci/travis-ci/issues/3396 -->
           <argLine>
